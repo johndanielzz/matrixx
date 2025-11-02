@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MatrixMarket - Shop</title>
+
+    <!-- Supabase -->
+    <script type="module">
+        import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm';
+       const SUPABASE_URL = 'https://tundnozhbovfbgqmwsnh.supabase.co';
+        const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InR1bmRub3poYm92ZmJncW13c25oIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjEyNDY0NjEsImV4cCI6MjA3NjgyMjQ2MX0.1g8hTEOzgg7HH-hY24APbLOiyX9Cc47j5cK-ccjGWIE'; // replace
+        window.supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+    </script>
+
+    <link rel="stylesheet" href="style.css" />
+    <style>
+        body {
+            margin: 0;
+            font-family: "Poppins", sans-serif;
+            background: linear-gradient(-45deg, #0f172a, #1e293b, #4f46e5, #06b6d4);
+            background-size: 400% 400%;
+            animation: gradientBG 15s ease infinite;
+            color: #fff;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        @keyframes gradientBG {
+            0% {
+                background-position: 0% 50%;
+            }
+
+            50% {
+                background-position: 100% 50%;
+            }
+
+            100% {
+                background-position: 0% 50%;
+            }
+        }
+
+        header {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 15px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        header .logo {
+            font-size: 1.6rem;
+            font-weight: bold;
+            color: #06b6d4;
+            text-shadow: 0 0 10px #4f46e5;
+        }
+
+        nav a {
+            margin: 0 10px;
+            color: #fff;
+            text-decoration: none;
+            transition: 0.3s;
+        }
+
+        nav a:hover {
+            color: #06b6d4;
+        }
+
+        .shop-container {
+            flex: 1;
+            padding: 30px;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 25px;
+            text-shadow: 0 0 12px #06b6d4, 0 0 20px #4f46e5;
+        }
+
+        .product-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            gap: 20px;
+        }
+
+        .product-card {
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(12px);
+            border-radius: 16px;
+            padding: 15px;
+            text-align: center;
+            transition: transform 0.3s ease-in-out;
+            box-shadow: 0 0 20px rgba(6, 182, 212, 0.3);
+        }
+
+        .product-card:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 25px #06b6d4;
+        }
+
+        .product-card img {
+            width: 100%;
+            height: 180px;
+            object-fit: cover;
+            border-radius: 12px;
+            margin-bottom: 12px;
+        }
+
+        .product-card h3 {
+            margin: 8px 0;
+            font-size: 1.1rem;
+        }
+
+        .product-card p {
+            color: #06b6d4;
+            font-weight: bold;
+        }
+
+        .btn {
+            background: #4f46e5;
+            color: white;
+            border: none;
+            padding: 8px 12px;
+            border-radius: 8px;
+            margin: 5px;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        .btn:hover {
+            background: #06b6d4;
+        }
+
+        .empty-msg {
+            text-align: center;
+            font-size: 1.2rem;
+            padding: 20px;
+            color: #ccc;
+        }
+
+        footer {
+            text-align: center;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.05);
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <div class="logo">MatrixMarket</div>
+        <nav>
+            <a href="index.html">Home</a>
+            <a href="shop.html" class="active">Shop</a>
+            <a href="seller-login.html">Sellers</a>
+            <a href="cart.html">Cart</a>
+            <a href="chat.html">Chat</a>
+        </nav>
+    </header>
+
+    <div class="shop-container">
+        <h1>🛍️ Welcome to MatrixMarket Shop</h1>
+        <div id="productList" class="product-grid"></div>
+    </div>
+
+    <footer>
+        <p>© 2025 MatrixMarket | Shop</p>
+    </footer>
+
+    <script type="module">
+        const supabase = window.supabase;
+
+        // Load products from Supabase
+        async function loadProducts() {
+            const productList = document.getElementById("productList");
+            productList.innerHTML = "<p class='empty-msg'>Loading products...</p>";
+
+            try {
+                const { data: products, error } = await supabase.from('products').select('*').order('created_at', { ascending: false });
+                if (error) throw error;
+
+                if (!products || products.length === 0) {
+                    productList.innerHTML = "<p class='empty-msg'>🚀 No products available yet.</p>";
+                    return;
+                }
+
+                productList.innerHTML = "";
+                products.forEach(p => {
+                    const div = document.createElement("div");
+                    div.classList.add("product-card");
+                    div.innerHTML = `
+        <img src="${p.image || 'placeholder.png'}" alt="${p.name}">
+        <h3>${p.name}</h3>
+        <p><strong>${p.price} GMD</strong></p>
+        <button class="btn" onclick="addToCart('${p.name}', ${p.price}, '${p.image}', '${p.seller || 'Unknown'}')">🛒 Add to Cart</button>
+        <button class="btn" onclick="buyNow('${p.name}', ${p.price}, '${p.image}', '${p.seller || 'Unknown'}')">💳 Buy Now</button>
+        <button class="btn" onclick="startChat('${p.seller || 'Unknown'}')">💬 Chat</button>
+      `;
+                    productList.appendChild(div);
+                });
+            } catch (error) {
+                console.error(error);
+                productList.innerHTML = "<p class='empty-msg'>❌ Error loading products. Try again later.</p>";
+            }
+        }
+
+        // Cart functions
+        function addToCart(name, price, image, seller) {
+            const cart = JSON.parse(localStorage.getItem("cartItems")) || [];
+            const exists = cart.find(item => item.name === name && item.seller === seller);
+            if (!exists) {
+                cart.push({ name, price, image, seller });
+                localStorage.setItem("cartItems", JSON.stringify(cart));
+                alert(`${name} added to cart!`);
+            } else {
+                alert(`${name} is already in your cart.`);
+            }
+        }
+        function buyNow(name, price, image, seller) {
+            addToCart(name, price, image, seller);
+            window.location.href = "checkout.html";
+        }
+        function startChat(seller) {
+            localStorage.setItem("chatWith", seller);
+            window.location.href = "chat.html";
+        }
+
+        window.onload = loadProducts;
+    </script>
+</body>
+
+</html>

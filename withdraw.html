@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MatrixMarket - Seller Withdraw</title>
+    <script type="module" src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm"></script>
+    <style>
+        body {
+            font-family: "Poppins", sans-serif;
+            margin: 0;
+            background: linear-gradient(-45deg, #0f172a, #1e293b, #4f46e5, #06b6d4);
+            background-size: 400% 400%;
+            animation: gradientBG 15s ease infinite;
+            color: white;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        @keyframes gradientBG {
+            0% {
+                background-position: 0% 50%;
+            }
+
+            50% {
+                background-position: 100% 50%;
+            }
+
+            100% {
+                background-position: 0% 50%;
+            }
+        }
+
+        header {
+            padding: 15px;
+            background: rgba(0, 0, 0, 0.3);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        header h2 {
+            color: #06b6d4;
+        }
+
+        header a {
+            color: #fff;
+            text-decoration: none;
+            margin: 0 10px;
+            font-weight: bold;
+        }
+
+        header a:hover {
+            text-decoration: underline;
+        }
+
+        .container {
+            flex: 1;
+            padding: 30px;
+            max-width: 600px;
+            margin: auto;
+        }
+
+        h3 {
+            color: #06b6d4;
+            text-align: center;
+        }
+
+        .info-box {
+            background: rgba(255, 255, 255, 0.08);
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            text-align: center;
+            box-shadow: 0 0 15px rgba(6, 182, 212, 0.4);
+        }
+
+        .info-box p {
+            margin: 8px 0;
+            font-size: 1.2rem;
+        }
+
+        form {
+            display: flex;
+            flex-direction: column;
+            background: rgba(255, 255, 255, 0.08);
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 0 15px rgba(6, 182, 212, 0.4);
+        }
+
+        input {
+            margin: 10px 0;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            outline: none;
+        }
+
+        button {
+            background: linear-gradient(45deg, #06b6d4, #4f46e5);
+            border: none;
+            color: #fff;
+            padding: 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: 0.3s;
+            margin-top: 10px;
+        }
+
+        button:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 15px #06b6d4;
+        }
+
+        .error-msg {
+            color: #f87171;
+            margin-top: 8px;
+            font-weight: 500;
+            text-align: center;
+        }
+
+        footer {
+            background: rgba(255, 255, 255, 0.08);
+            text-align: center;
+            padding: 15px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <h2>💰 Seller Withdraw</h2>
+        <nav>
+            <a href="seller-dashboard.html">Dashboard</a>
+            <a href="seller-products.html">Products</a>
+            <a href="#" id="logoutBtn">Logout</a>
+        </nav>
+    </header>
+
+    <div class="container">
+        <h3>Your Earnings</h3>
+        <div class="info-box">
+            <p>Total Earnings: <strong id="totalEarnings">0.00 GMD</strong></p>
+            <p>Available for Withdrawal: <strong id="availableAmount">0.00 GMD</strong></p>
+        </div>
+
+        <h3>Request Withdrawal</h3>
+        <form id="withdrawForm">
+            <input type="number" id="withdrawAmount" placeholder="Enter amount to withdraw" min="1" required>
+            <input type="text" id="paymentMethod" placeholder="Payment method (Bank, Mobile Money, etc.)" required>
+            <button type="submit">Request Withdrawal</button>
+            <div class="error-msg" id="formMsg"></div>
+        </form>
+
+        <h3>Withdrawal History</h3>
+        <table id="withdrawTable"
+            style="width:100%; border-collapse:collapse; background:rgba(255,255,255,0.08); border-radius:10px; overflow:hidden;">
+            <tr style="background:rgba(0,0,0,0.3);">
+                <th>Amount (GMD)</th>
+                <th>Method</th>
+                <th>Date</th>
+                <th>Status</th>
+            </tr>
+        </table>
+    </div>
+
+    <footer>
+        © 2025 MatrixMarket | Seller Withdraw
+    </footer>
+
+    <script type="module">
+        import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm';
+
+        const SUPABASE_URL = 'https://tundnozhbovfbgqmwsnh.supabase.co';
+        const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InR1bmRub3poYm92ZmJncW13c25oIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjEyNDY0NjEsImV4cCI6MjA3NjgyMjQ2MX0.1g8hTEOzgg7HH-hY24APbLOiyX9Cc47j5cK-ccjGWIE';
+        const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+        const sellerCode = localStorage.getItem('currentSellerCode');
+        if (!sellerCode) {
+            alert('Please login first!');
+            window.location.href = 'seller-login.html';
+        }
+
+        const totalEarningsEl = document.getElementById('totalEarnings');
+        const availableAmountEl = document.getElementById('availableAmount');
+        const withdrawForm = document.getElementById('withdrawForm');
+        const withdrawTable = document.getElementById('withdrawTable');
+        const formMsg = document.getElementById('formMsg');
+
+        async function loadWithdrawals() {
+            // Fetch all sales by seller
+            const { data: sales } = await supabase.from('sales').select('*').eq('seller_code', sellerCode);
+            const total = sales?.reduce((sum, s) => sum + parseFloat(s.price), 0) || 0;
+            const { data: withdrawals } = await supabase.from('withdrawals').select('*').eq('seller_code', sellerCode);
+            const withdrawn = withdrawals?.reduce((sum, w) => sum + parseFloat(w.amount), 0) || 0;
+            const available = total - withdrawn;
+
+            totalEarningsEl.textContent = total.toFixed(2) + ' GMD';
+            availableAmountEl.textContent = available.toFixed(2) + ' GMD';
+
+            // Render withdrawal history
+            let rows = `<tr style="background:rgba(0,0,0,0.3);">
+        <th>Amount (GMD)</th><th>Method</th><th>Date</th><th>Status</th>
+    </tr>`;
+            if (!withdrawals || withdrawals.length === 0) {
+                rows += `<tr><td colspan="4" style="text-align:center;">No withdrawals yet.</td></tr>`;
+            } else {
+                withdrawals.sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
+                    .forEach(w => {
+                        rows += `<tr>
+                    <td>${parseFloat(w.amount).toFixed(2)}</td>
+                    <td>${w.method}</td>
+                    <td>${new Date(w.created_at).toLocaleString()}</td>
+                    <td>${w.status}</td>
+                </tr>`;
+                    });
+            }
+            withdrawTable.innerHTML = rows;
+        }
+
+        withdrawForm.addEventListener('submit', async e => {
+            e.preventDefault();
+            formMsg.textContent = '';
+
+            const amount = parseFloat(document.getElementById('withdrawAmount').value);
+            const method = document.getElementById('paymentMethod').value.trim();
+
+            // Fetch total & available
+            const { data: sales } = await supabase.from('sales').select('*').eq('seller_code', sellerCode);
+            const total = sales?.reduce((sum, s) => sum + parseFloat(s.price), 0) || 0;
+            const { data: withdrawals } = await supabase.from('withdrawals').select('*').eq('seller_code', sellerCode);
+            const withdrawn = withdrawals?.reduce((sum, w) => sum + parseFloat(w.amount), 0) || 0;
+            const available = total - withdrawn;
+
+            if (amount <= 0 || amount > available) {
+                formMsg.textContent = '❌ Invalid amount. Must be <= available earnings.';
+                return;
+            }
+
+            await supabase.from('withdrawals').insert([{
+                seller_code: sellerCode,
+                amount: amount,
+                method: method,
+                status: 'Pending',
+                created_at: new Date().toISOString()
+            }]);
+
+            formMsg.style.color = '#22c55e';
+            formMsg.textContent = '✅ Withdrawal request submitted!';
+            withdrawForm.reset();
+            loadWithdrawals();
+        });
+
+        // Logout
+        document.getElementById('logoutBtn').addEventListener('click', () => {
+            localStorage.removeItem('currentSellerCode');
+            window.location.href = 'seller-login.html';
+        });
+
+        loadWithdrawals();
+    </script>
+</body>
+
+</html>

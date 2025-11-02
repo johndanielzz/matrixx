@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MatrixMarket - Admin Payment Control</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        body {
+            font-family: "Poppins", sans-serif;
+            background: linear-gradient(135deg, #0f172a, #1e293b, #4f46e5, #06b6d4);
+            background-size: 400% 400%;
+            animation: bgMove 15s ease infinite;
+            color: white;
+            margin: 0;
+            padding: 0;
+        }
+
+        @keyframes bgMove {
+
+            0%,
+            100% {
+                background-position: 0% 50%
+            }
+
+            50% {
+                background-position: 100% 50%
+            }
+        }
+
+        header {
+            background: rgba(0, 0, 0, 0.4);
+            padding: 15px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            backdrop-filter: blur(10px);
+        }
+
+        header .logo {
+            font-size: 1.6rem;
+            color: #06b6d4;
+            font-weight: bold;
+        }
+
+        nav a {
+            color: white;
+            text-decoration: none;
+            margin-left: 15px;
+            font-weight: 500;
+        }
+
+        nav a:hover {
+            color: #06b6d4;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 40px auto;
+            background: rgba(255, 255, 255, 0.08);
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 0 20px rgba(6, 182, 212, 0.5);
+            overflow-x: auto;
+        }
+
+        h1 {
+            text-align: center;
+            text-shadow: 0 0 10px #06b6d4;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 10px;
+            border: none;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            margin-bottom: 15px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+            min-width: 900px;
+        }
+
+        th,
+        td {
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 10px;
+            text-align: center;
+            vertical-align: middle;
+            font-size: 0.9rem;
+        }
+
+        th {
+            background: rgba(6, 182, 212, 0.3);
+        }
+
+        .btn {
+            padding: 6px 12px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            color: white;
+            margin: 2px;
+            font-weight: 500;
+            transition: .2s;
+        }
+
+        .approve {
+            background: #06b6d4;
+        }
+
+        .approve:hover {
+            background: #0891b2;
+            transform: translateY(-1px);
+        }
+
+        .decline {
+            background: #ef4444;
+        }
+
+        .decline:hover {
+            background: #b91c1c;
+            transform: translateY(-1px);
+        }
+
+        .status-badge {
+            padding: 5px 10px;
+            border-radius: 8px;
+            font-weight: bold;
+            white-space: nowrap;
+        }
+
+        .status-pending {
+            background: rgba(245, 158, 11, 0.2);
+            color: #f59e0b;
+        }
+
+        .status-approved {
+            background: rgba(34, 197, 94, 0.2);
+            color: #22c55e;
+        }
+
+        .status-declined {
+            background: rgba(239, 68, 68, 0.2);
+            color: #ef4444;
+        }
+
+        .status-proof-submitted {
+            background: rgba(59, 130, 246, 0.2);
+            color: #3b82f6;
+        }
+
+        .status-confirmed-by-seller {
+            background: rgba(139, 92, 246, 0.2);
+            color: #8b5cf6;
+        }
+
+        .section {
+            margin-top: 40px;
+        }
+
+        .proof-link {
+            color: #06b6d4;
+            text-decoration: underline;
+            cursor: pointer;
+        }
+
+        footer {
+            text-align: center;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.08);
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            margin-top: 40px;
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <div class="logo">MatrixMarket Admin</div>
+        <nav>
+            <a href="dashboard-admin.html">Dashboard</a>
+            <a href="admin-sellers.html">Sellers</a>
+            <a href="admin-users.html">Users</a>
+            <a href="admin-payments.html" style="font-weight:bold;color:#06b6d4;">Payments</a>
+        </nav>
+    </header>
+
+    <div class="container">
+        <h1>💸 Manage Seller Payments & Withdrawals</h1>
+        <input type="text" id="searchBox" placeholder="Search by email, store, plan, method, or status..."
+            onkeyup="renderTables()">
+
+        <div class="section">
+            <h2>Seller Subscription Requests</h2>
+            <table id="subscriptionTable"></table>
+        </div>
+
+        <div class="section">
+            <h2>Seller Withdrawals</h2>
+            <table id="withdrawalTable"></table>
+        </div>
+    </div>
+
+    <footer>© 2025 MatrixMarket | Admin Payment Control</footer>
+
+    <script type="module">
+        import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+
+        const SUPABASE_URL = 'https://tundnozhbovfbgqmwsnh.supabase.co';
+            const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InR1bmRub3poYm92ZmJncW13c25oIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjEyNDY0NjEsImV4cCI6MjA3NjgyMjQ2MX0.1g8hTEOzgg7HH-hY24APbLOiyX9Cc47j5cK-ccjGWIE';
+        const supabase = createClient(supabaseUrl, supabaseKey);
+
+        let subscriptionRequests = [];
+        let withdrawalRequests = [];
+        let user = null;
+
+        async function loadUser() {
+            const { data: { user: currentUser } } = await supabase.auth.getUser();
+            if (!currentUser) { alert("Login required!"); window.location.href = "admin-login.html"; return; }
+            user = currentUser;
+            await loadSubscriptionRequests();
+            await loadWithdrawalRequests();
+        }
+
+        async function loadSubscriptionRequests() {
+            const { data, error } = await supabase.from("pendingSellerPayments").select("*");
+            if (error) console.error("Error loading subscriptions:", error);
+            subscriptionRequests = data || [];
+            renderTables();
+        }
+
+        async function loadWithdrawalRequests() {
+            const { data, error } = await supabase.from("seller_withdrawals").select("*");
+            if (error) console.error("Error loading withdrawals:", error);
+            withdrawalRequests = data || [];
+            renderTables();
+        }
+
+        function renderTables() {
+            const search = document.getElementById('searchBox').value.toLowerCase();
+
+            // Subscription table
+            const subTable = document.getElementById('subscriptionTable');
+            subTable.innerHTML = `<tr><th>Email</th><th>Store</th><th>Plan</th><th>Amount</th><th>Status</th><th>Submitted</th><th>Proof</th><th>Action</th></tr>`;
+            subscriptionRequests.forEach(r => {
+                if (r.email?.toLowerCase().includes(search) || r.storeName?.toLowerCase().includes(search) || r.plan?.toLowerCase().includes(search) || r.status?.toLowerCase().includes(search)) {
+                    const proofLink = r.receiptURL ? `<a href="${r.receiptURL}" target="_blank" class="proof-link">View</a>` : 'N/A';
+                    const statusClass = r.status === "Approved" ? "status-approved" : r.status === "Declined" ? "status-declined" : r.status === "Proof Submitted" ? "status-proof-submitted" : "status-pending";
+                    subTable.innerHTML += `<tr>
+        <td>${r.email}</td>
+        <td>${r.storeName}</td>
+        <td>${r.plan}</td>
+        <td>${parseFloat(r.amount).toFixed(2)}</td>
+        <td><span class="status-badge ${statusClass}">${r.status}</span></td>
+        <td>${r.submittedAt || "N/A"}</td>
+        <td>${proofLink}</td>
+        <td>
+          <button class="btn approve" onclick="updateSubscription('${r.id}','Approved','${r.user_id}')">Approve</button>
+          <button class="btn decline" onclick="updateSubscription('${r.id}','Declined','${r.user_id}')">Decline</button>
+        </td>
+      </tr>`;
+                }
+            });
+
+            // Withdrawal table
+            const wTable = document.getElementById('withdrawalTable');
+            wTable.innerHTML = `<tr><th>Email</th><th>Amount</th><th>Charge</th><th>Net</th><th>Method</th><th>Account</th><th>Status</th><th>Requested On</th><th>Action</th></tr>`;
+            withdrawalRequests.forEach(r => {
+                if (r.email?.toLowerCase().includes(search) || r.status?.toLowerCase().includes(search) || r.account_type?.toLowerCase().includes(search)) {
+                    const amount = parseFloat(r.amount);
+                    const charge = parseFloat((amount * 0.02).toFixed(2));
+                    const net = parseFloat((amount - charge).toFixed(2));
+                    const statusClass = r.status === "Approved" ? "status-approved" : r.status === "Declined" ? "status-declined" : "status-pending";
+                    wTable.innerHTML += `<tr>
+        <td>${r.email}</td>
+        <td>${amount.toFixed(2)}</td>
+        <td>${charge.toFixed(2)}</td>
+        <td>${net.toFixed(2)}</td>
+        <td>${r.account_type || 'N/A'}</td>
+        <td>${r.account_number || 'N/A'} (${r.account_name || ''})</td>
+        <td><span class="status-badge ${statusClass}">${r.status}</span></td>
+        <td>${r.requested_at ? new Date(r.requested_at).toLocaleString() : 'N/A'}</td>
+        <td>
+          <button class="btn approve" onclick="updateWithdrawal('${r.id}','Approved','${r.user_id}',${amount})">Approve</button>
+          <button class="btn decline" onclick="updateWithdrawal('${r.id}','Declined','${r.user_id}',${amount})">Decline</button>
+        </td>
+      </tr>`;
+                }
+            });
+        }
+
+        // ===== Update Functions =====
+        async function updateSubscription(id, status, userId) {
+            if (!confirm(`Confirm to ${status} subscription request?`)) return;
+            await supabase.from("pendingSellerPayments").update({ status, statusUpdatedAt: new Date().toISOString() }).eq("id", id);
+            if (status === "Approved") {
+                await supabase.from("sellers").update({ status: "Approved", subscription: "Active" }).eq("id", userId);
+            } else {
+                await supabase.from("sellers").update({ status: "Declined", subscription: "Inactive" }).eq("id", userId);
+            }
+            loadSubscriptionRequests();
+        }
+
+        async function updateWithdrawal(id, status, userId, amount) {
+            if (!confirm(`Confirm to ${status} this withdrawal?`)) return;
+
+            const charge = parseFloat((amount * 0.02).toFixed(2));
+            const net = parseFloat((amount - charge).toFixed(2));
+
+            if (status === "Approved") {
+                const { data: userData } = await supabase.from("sellers").select("balance").eq("id", userId).single();
+                const currentBalance = parseFloat(userData.balance || 0);
+                if (net > currentBalance) { alert(`Cannot approve. Seller balance: ${currentBalance.toFixed(2)} GMD`); return; }
+                await supabase.from("sellers").update({ balance: (currentBalance - net).toFixed(2) }).eq("id", userId);
+            }
+
+            await supabase.from("seller_withdrawals").update({ status, charge, net, statusUpdatedAt: new Date().toISOString() }).eq("id", id);
+            loadWithdrawalRequests();
+        }
+
+        // === Initialize ===
+        loadUser();
+    </script>
+</body>
+
+</html>

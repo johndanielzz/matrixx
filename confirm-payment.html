@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MatrixMarket - Confirm Payment</title>
+
+  <style>
+    body {
+      font-family: "Poppins", sans-serif;
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: linear-gradient(135deg, #0f172a, #1e293b, #4f46e5, #06b6d4);
+      background-size: 400% 400%;
+      animation: gradientBG 15s ease infinite;
+      color: white;
+    }
+
+    @keyframes gradientBG {
+
+      0%,
+      100% {
+        background-position: 0% 50%;
+      }
+
+      50% {
+        background-position: 100% 50%;
+      }
+    }
+
+    .container {
+      width: 95%;
+      max-width: 520px;
+      padding: 30px;
+      border-radius: 20px;
+      backdrop-filter: blur(12px);
+      background: rgba(255, 255, 255, 0.1);
+      box-shadow: 0 0 30px rgba(6, 182, 212, 0.4);
+      text-align: center;
+    }
+
+    h1 {
+      font-size: 1.8rem;
+      margin-bottom: 15px;
+      text-shadow: 0 0 10px #06b6d4;
+    }
+
+    .user-info {
+      margin-bottom: 25px;
+      color: #cbd5e1;
+      line-height: 1.6;
+    }
+
+    label {
+      font-weight: 600;
+      display: block;
+      margin: 12px 0 6px;
+      text-align: left;
+    }
+
+    input,
+    select,
+    button {
+      width: 100%;
+      padding: 12px;
+      margin: 8px 0;
+      border: none;
+      border-radius: 12px;
+      font-size: 1rem;
+    }
+
+    input,
+    select {
+      background: rgba(255, 255, 255, 0.15);
+      color: white;
+    }
+
+    input::placeholder {
+      color: #cbd5e1;
+    }
+
+    button {
+      background: linear-gradient(45deg, #06b6d4, #4f46e5);
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
+      transition: 0.3s;
+      box-shadow: 0 0 10px rgba(6, 182, 212, 0.5);
+    }
+
+    button:hover {
+      transform: scale(1.05);
+      background: linear-gradient(45deg, #4f46e5, #06b6d4);
+    }
+
+    .back-btn {
+      background: #ef4444;
+      margin-top: 10px;
+    }
+
+    .back-btn:hover {
+      background: #dc2626;
+    }
+
+    .toast {
+      margin-top: 15px;
+      padding: 12px;
+      border-radius: 10px;
+      display: none;
+      opacity: 0;
+      transition: opacity 0.4s ease-in-out;
+    }
+
+    .toast.show {
+      display: block;
+      opacity: 1;
+    }
+
+    .success {
+      background: rgba(34, 197, 94, 0.2);
+      color: #22c55e;
+    }
+
+    .error {
+      background: rgba(239, 68, 68, 0.2);
+      color: #ef4444;
+    }
+
+    .loading {
+      animation: pulse 1s infinite;
+    }
+
+    @keyframes pulse {
+      0% {
+        opacity: 0.6;
+      }
+
+      50% {
+        opacity: 1;
+      }
+
+      100% {
+        opacity: 0.6;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+    <h1>💳 Confirm Payment</h1>
+    <div class="user-info" id="userInfo">Loading user...</div>
+
+    <label for="method">Select Payment Method</label>
+    <select id="method">
+      <option value="">-- Choose Method --</option>
+      <option value="Wave">Wave (6785316)</option>
+      <option value="ComCash">ComCash (6785316)</option>
+      <option value="Wallet">Wallet</option>
+      <option value="Card">Card</option>
+    </select>
+
+    <label for="amount">Enter Amount (GMD)</label>
+    <input type="number" id="amount" placeholder="Enter amount" min="1">
+
+    <button type="button" id="submitBtn" disabled>📩 Submit Request</button>
+    <button class="back-btn" onclick="window.location.href='index.html'">⬅ Back</button>
+    <a href="https://wa.me/qr/FDKDUI5V625OE1"><button class="back-btn">Submit proof of payment</button></a>
+
+    <div class="toast success" id="successMsg">✅ Payment submitted successfully!</div>
+    <div class="toast error" id="errorMsg">⚠️ Something went wrong. Try again.</div>
+  </div>
+
+  <script type="module">
+    import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm";
+
+    const SUPABASE_URL = 'https://tundnozhbovfbgqmwsnh.supabase.co';
+      const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InR1bmRub3poYm92ZmJncW13c25oIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjEyNDY0NjEsImV4cCI6MjA3NjgyMjQ2MX0.1g8hTEOzgg7HH-hY24APbLOiyX9Cc47j5cK-ccjGWIE';
+    const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    const submitBtn = document.getElementById("submitBtn");
+    const userInfoBox = document.getElementById("userInfo");
+    const methodSelect = document.getElementById("method");
+    const amountInput = document.getElementById("amount");
+
+    function showError(msg) {
+      const errorMsg = document.getElementById("errorMsg");
+      errorMsg.innerText = msg;
+      errorMsg.classList.add("show");
+      document.getElementById("successMsg").classList.remove("show");
+    }
+    function hideMessages() {
+      document.getElementById("successMsg").classList.remove("show");
+      document.getElementById("errorMsg").classList.remove("show");
+    }
+
+    // Check Supabase auth session
+    async function checkUser() {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (session && session.user) {
+        const user = session.user;
+        userInfoBox.innerHTML = `
+            👤 <b>${user.user_metadata.full_name || user.email}</b><br>
+            📧 ${user.email}<br>
+            <span style="color: #22c55e;">✅ Logged in</span>
+        `;
+        submitBtn.disabled = false;
+        return user;
+      } else {
+        userInfoBox.innerHTML = "⚠️ You must log in to submit a payment.";
+        submitBtn.disabled = true;
+        showError("You are not logged in. Please log in.");
+        return null;
+      }
+    }
+
+    submitBtn.addEventListener("click", async () => {
+      hideMessages();
+      const user = await checkUser();
+      if (!user) return;
+
+      const method = methodSelect.value;
+      const amount = parseFloat(amountInput.value);
+
+      if (!method) return showError("⚠️ Select a payment method.");
+      if (!amount || amount <= 0) return showError("⚠️ Enter a valid amount.");
+
+      submitBtn.disabled = true;
+      submitBtn.innerText = "💾 Saving data...";
+
+      try {
+        const { error } = await supabase.from("pending_requests").insert([{
+          user_id: user.id,
+          name: user.user_metadata.full_name || user.email,
+          email: user.email,
+          method,
+          amount,
+          status: "Pending",
+          created_at: new Date().toISOString()
+        }]);
+
+        if (error) throw error;
+
+        document.getElementById("successMsg").classList.add("show");
+        submitBtn.innerText = "✅ Submitted";
+        methodSelect.value = "";
+        amountInput.value = "";
+
+        setTimeout(() => window.location.href = "payment-status.html", 2000);
+
+      } catch (err) {
+        console.error(err);
+        showError("⚠️ An unexpected error occurred. Please try again.");
+        submitBtn.innerText = "📩 Submit Request";
+        submitBtn.disabled = false;
+      }
+    });
+
+    // Initial check on page load
+    checkUser();
+  </script>
+</body>
+
+</html>

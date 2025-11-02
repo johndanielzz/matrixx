@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Register - Matrix Marketplace</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <!-- Supabase JS -->
+    <script type="module">
+        import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+
+        // ✅ Your Supabase credentials
+        const SUPABASE_URL = 'https://tundnozhbovfbgqmwsnh.supabase.co';
+        const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InR1bmRub3poYm92ZmJncW13c25oIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjEyNDY0NjEsImV4cCI6MjA3NjgyMjQ2MX0.1g8hTEOzgg7HH-hY24APbLOiyX9Cc47j5cK-ccjGWIE';
+        window.supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+    </script>
+
+    <style>
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            min-height: 100vh;
+            font-family: "Poppins", sans-serif;
+            background: linear-gradient(135deg, #0f172a, #1e293b, #4f46e5, #06b6d4);
+            background-size: 400% 400%;
+            animation: gradientBG 15s ease infinite;
+            color: #fff;
+            margin: 0;
+        }
+
+        @keyframes gradientBG {
+            0% {
+                background-position: 0% 50%;
+            }
+
+            50% {
+                background-position: 100% 50%;
+            }
+
+            100% {
+                background-position: 0% 50%;
+            }
+        }
+
+        .register-box {
+            background: rgba(30, 41, 59, 0.9);
+            padding: 40px 30px;
+            border-radius: 20px;
+            width: 100%;
+            max-width: 400px;
+            text-align: center;
+            box-shadow: 0 12px 35px rgba(0, 0, 0, 0.6);
+            animation: fadeIn 0.8s ease;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .register-box h1 {
+            color: #06b6d4;
+            font-size: 2rem;
+            margin-bottom: 25px;
+            text-shadow: 0 0 12px #06b6d4, 0 0 24px #4f46e5;
+        }
+
+        input,
+        select,
+        button {
+            width: 100%;
+            padding: 14px;
+            margin: 12px 0;
+            border-radius: 12px;
+            border: none;
+            font-size: 1rem;
+            background: rgba(255, 255, 255, 0.12);
+            color: #fff;
+            transition: 0.3s;
+        }
+
+        input:focus,
+        select:focus {
+            background: rgba(255, 255, 255, 0.22);
+            box-shadow: 0 0 12px #06b6d4, 0 0 20px #4f46e5;
+            outline: none;
+        }
+
+        button {
+            margin-top: 18px;
+            font-weight: 700;
+            background: linear-gradient(135deg, #06b6d4, #4f46e5);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.6);
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        button:hover {
+            transform: translateY(-3px);
+            background: linear-gradient(135deg, #4f46e5, #06b6d4);
+            box-shadow: 0 12px 35px rgba(6, 182, 212, 0.6);
+        }
+
+        .msg {
+            margin-top: 15px;
+            padding: 10px;
+            border-radius: 10px;
+            display: none;
+        }
+
+        .success {
+            background: rgba(34, 197, 94, 0.2);
+            color: #22c55e;
+        }
+
+        .error {
+            background: rgba(239, 68, 68, 0.2);
+            color: #ef4444;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="register-box">
+        <h1>Create Account</h1>
+        <form id="registerForm">
+            <input type="text" id="fullName" placeholder="Full Name" required>
+            <input type="email" id="email" placeholder="Email Address" required>
+            <input type="password" id="password" placeholder="Password" required>
+            <input type="text" id="location" placeholder="Location (e.g., Banjul)" required>
+            <select id="accountType" required>
+                <option value="">Select Account Type</option>
+                <option value="buyer">Buyer</option>
+                <option value="seller">Seller</option>
+            </select>
+            <button type="submit">Register</button>
+        </form>
+
+        <div class="msg success" id="successMsg">✅ Registration successful! Redirecting...</div>
+        <div class="msg error" id="errorMsg"></div>
+
+        <p>Already have an account? <a href="login.html">Login here</a></p>
+    </div>
+
+    <script type="module">
+        const supabase = window.supabase;
+        const form = document.getElementById("registerForm");
+        const successMsg = document.getElementById("successMsg");
+        const errorMsg = document.getElementById("errorMsg");
+
+        form.addEventListener("submit", async (e) => {
+            e.preventDefault();
+            successMsg.style.display = "none";
+            errorMsg.style.display = "none";
+
+            const fullName = document.getElementById("fullName").value.trim();
+            const email = document.getElementById("email").value.trim().toLowerCase();
+            const password = document.getElementById("password").value;
+            const location = document.getElementById("location").value.trim();
+            const accountType = document.getElementById("accountType").value;
+
+            if (!fullName || !email || !password || !location || !accountType) {
+                errorMsg.innerText = "⚠️ Please fill in all fields.";
+                errorMsg.style.display = "block";
+                return;
+            }
+
+            try {
+                // ✅ Sign up the user in Supabase Auth
+                const { data: signUpData, error: signError } = await supabase.auth.signUp({
+                    email,
+                    password
+                });
+
+                if (signError) throw signError;
+
+                const userId = signUpData?.user?.id || signUpData?.user?.user?.id;
+                if (!userId) throw new Error("User ID not returned from Supabase.");
+
+                // ✅ Insert user info into 'users' table
+                const { error: dbError } = await supabase
+                    .from("users")
+                    .insert([{
+                        id: userId,
+                        full_name: fullName,
+                        email,
+                        location,
+                        account_type: accountType,
+                        balance: 0,
+                        subscription: "inactive",
+                        is_seller: accountType === "seller",
+                        created_at: new Date().toISOString()
+                    }]);
+
+                if (dbError) throw dbError;
+
+                // ✅ If seller, add to sellerRequests
+                if (accountType === "seller") {
+                    const { error: sellerError } = await supabase
+                        .from("sellerRequests")
+                        .insert([{
+                            user_id: userId,
+                            name: fullName,
+                            email,
+                            plan: "Basic",
+                            status: "pending",
+                            requested_at: new Date().toISOString()
+                        }]);
+                    if (sellerError) console.warn("Seller request error:", sellerError.message);
+                }
+
+                successMsg.style.display = "block";
+                setTimeout(() => window.location.href = "login.html", 2000);
+
+            } catch (err) {
+                console.error("Registration error:", err);
+                let msg = "❌ Registration failed. Try again.";
+                if (err?.message?.includes("duplicate")) msg = "⚠️ Email already registered.";
+                errorMsg.innerText = msg;
+                errorMsg.style.display = "block";
+            }
+        });
+        const { data, error } = await supabase.auth.signUp({
+                email,
+                password,
+                options: {
+                    captchaToken: recaptchaToken  // <-- the token you get from reCAPTCHA
+                }
+            });
+
+    </script>
+</body>
+
+</html>

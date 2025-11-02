@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Order Accepted - MatrixMarket</title>
+    <style>
+        body {
+            font-family: "Poppins", sans-serif;
+            background: #0f172a;
+            color: white;
+            text-align: center;
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 80px auto;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 0 30px rgba(6, 182, 212, 0.5);
+            animation: fadeIn 1s ease-in-out;
+        }
+
+        h1 {
+            color: #22c55e;
+            font-size: 2.5rem;
+            margin-bottom: 15px;
+            text-shadow: 0 0 8px #22c55e;
+        }
+
+        p {
+            margin: 12px 0;
+            font-size: 1.1rem;
+        }
+
+        .btn {
+            display: inline-block;
+            margin: 15px 10px 0 10px;
+            padding: 14px 28px;
+            border: none;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #06b6d4, #4f46e5);
+            color: white;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none;
+            transition: 0.3s;
+        }
+
+        .btn:hover {
+            transform: scale(1.05);
+            background: linear-gradient(135deg, #4f46e5, #06b6d4);
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 999;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h1>🎉 Order Accepted!</h1>
+        <p id="orderInfo">Loading your latest order...</p>
+        <p>💌 A confirmation email/SMS will be sent to you shortly.</p>
+
+        <a href="shop.html" class="btn">🛍 Continue Shopping</a>
+        <a href="order-receipt.html" class="btn">📄 View Order Receipt</a>
+    </div>
+
+    <canvas id="confetti"></canvas>
+
+    <script type="module">
+        import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm";
+
+        const SUPABASE_URL = 'https://tundnozhbovfbgqmwsnh.supabase.co';
+            const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InR1bmRub3poYm92ZmJncW13c25oIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjEyNDY0NjEsImV4cCI6MjA3NjgyMjQ2MX0.1g8hTEOzgg7HH-hY24APbLOiyX9Cc47j5cK-ccjGWIE'; // replace with your anon key
+        const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+        async function loadLatestOrder() {
+            try {
+                const { data: orders, error } = await supabase
+                    .from('buyer_orders')
+                    .select('*')
+                    .order('created_at', { ascending: true });
+
+                if (error) throw error;
+
+                if (orders && orders.length > 0) {
+                    const latestOrder = orders[orders.length - 1];
+                    const info = document.getElementById("orderInfo");
+                    info.innerHTML = `
+                Order #${latestOrder.id}<br>
+                Total: ${parseFloat(latestOrder.total).toFixed(2)} GMD<br>
+                Our seller will begin processing soon.
+            `;
+                } else {
+                    document.getElementById("orderInfo").innerText = "No recent orders found.";
+                }
+            } catch (err) {
+                console.error("Error loading order:", err);
+                document.getElementById("orderInfo").innerText = "Failed to load order info.";
+            }
+        }
+
+        // Redirect to receipt after 8 seconds
+        setTimeout(() => window.location.href = "order-receipt.html", 8000);
+
+        // Confetti animation
+        const canvas = document.getElementById("confetti");
+        const ctx = canvas.getContext("2d");
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        const confetti = [];
+        const colors = ["#f43f5e", "#22c55e", "#3b82f6", "#facc15", "#06b6d4", "#a855f7"];
+
+        for (let i = 0; i < 200; i++) {
+            confetti.push({
+                x: Math.random() * canvas.width,
+                y: Math.random() * canvas.height - canvas.height,
+                r: Math.random() * 6 + 4,
+                d: Math.random() * 150 + 50,
+                color: colors[Math.floor(Math.random() * colors.length)],
+                tilt: Math.random() * 10 - 10,
+                tiltAngleIncrement: 0.05 + Math.random() / 10
+            });
+        }
+
+        function drawConfetti() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            confetti.forEach(c => {
+                ctx.beginPath();
+                ctx.lineWidth = c.r / 2;
+                ctx.strokeStyle = c.color;
+                ctx.moveTo(c.x + c.tilt, c.y);
+                ctx.lineTo(c.x + c.tilt + c.r, c.y + c.r);
+                ctx.stroke();
+                c.tilt += c.tiltAngleIncrement;
+                c.y += (Math.cos(c.d) + 3 + c.r / 2) / 2;
+                c.x += Math.sin(0.01 * c.d);
+                if (c.y > canvas.height) c.y = -10;
+            });
+        }
+        setInterval(drawConfetti, 20);
+        window.addEventListener('resize', () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        });
+
+        loadLatestOrder();
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MatrixMarket - Seller Chat</title>
+
+    <script type="module">
+        import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm';
+        const SUPABASE_URL = 'https://tundnozhbovfbgqmwsnh.supabase.co';
+            const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InR1bmRub3poYm92ZmJncW13c25oIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjEyNDY0NjEsImV4cCI6MjA3NjgyMjQ2MX0.1g8hTEOzgg7HH-hY24APbLOiyX9Cc47j5cK-ccjGWIE'; // replace
+        window.supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+    </script>
+
+    <link rel="stylesheet" href="style.css">
+    <style>
+        body {
+            font-family: "Poppins", sans-serif;
+            margin: 0;
+            color: #fff;
+            background: linear-gradient(135deg, #0f172a, #1e293b, #4f46e5, #06b6d4);
+            background-size: 400% 400%;
+            animation: gradientBG 15s ease infinite;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        @keyframes gradientBG {
+            0% {
+                background-position: 0% 50%
+            }
+
+            50% {
+                background-position: 100% 50%
+            }
+
+            100% {
+                background-position: 0% 50%
+            }
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 30px;
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(5px);
+        }
+
+        header .logo {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #06b6d4;
+            text-shadow: 0 0 10px #06b6d4;
+        }
+
+        header nav a {
+            margin-left: 20px;
+            color: #fff;
+            text-decoration: none;
+            transition: 0.3s;
+        }
+
+        header nav a:hover {
+            color: #06b6d4;
+        }
+
+        .chat-container {
+            flex: 1;
+            max-width: 900px;
+            margin: 20px auto;
+            display: flex;
+            flex-direction: column;
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 0 20px rgba(6, 182, 212, 0.5);
+        }
+
+        .messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 10px;
+            border-radius: 12px;
+            background: rgba(0, 0, 0, 0.2);
+            margin-bottom: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .message {
+            padding: 10px;
+            border-radius: 12px;
+            max-width: 70%;
+            word-wrap: break-word;
+        }
+
+        .my-message {
+            background: rgba(6, 182, 212, 0.5);
+            align-self: flex-end;
+            text-align: right;
+        }
+
+        .user-message {
+            background: rgba(6, 182, 212, 0.2);
+            align-self: flex-start;
+            text-align: left;
+        }
+
+        .chat-input {
+            display: flex;
+            gap: 5px;
+        }
+
+        .chat-input input {
+            flex: 1;
+            padding: 12px;
+            border-radius: 12px;
+            border: none;
+            font-size: 1rem;
+            outline: none;
+            background: rgba(255, 255, 255, 0.15);
+            color: #fff;
+        }
+
+        .chat-input button {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 12px;
+            background: #06b6d4;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        .chat-input button:hover {
+            background: #4f46e5;
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <div class="logo">MatrixMarket</div>
+        <nav>
+            <a href="seller-dashboard.html">Dashboard</a>
+            <a href="seller-products.html">Products</a>
+            <a href="sellers-chat.html" class="active">💬 Chat</a>
+            <a href="#" id="logoutBtn">Logout</a>
+        </nav>
+    </header>
+
+    <div class="chat-container">
+        <div class="messages" id="messages"></div>
+        <div class="chat-input">
+            <input type="text" id="messageInput" placeholder="Type your message...">
+            <button id="sendBtn">Send</button>
+        </div>
+    </div>
+
+    <script type="module">
+        const messagesDiv = document.getElementById("messages");
+        const messageInput = document.getElementById("messageInput");
+        const sendBtn = document.getElementById("sendBtn");
+
+        const currentSeller = JSON.parse(localStorage.getItem("currentSeller"));
+        if (!currentSeller) {
+            alert("Please login first!");
+            window.location.href = "seller-login.html";
+        }
+
+        // Load seller-user chat
+        async function loadMessages() {
+            const { data, error } = await supabase
+                .from("seller_chats")
+                .select("*")
+                .or(`seller_id.eq.${currentSeller.id},recipient_id.eq.${currentSeller.id}`)
+                .order("timestamp", { ascending: true });
+            if (data) data.forEach(renderMessage);
+        }
+
+        function renderMessage(msg) {
+            const div = document.createElement("div");
+            div.textContent = `${msg.sender_name}: ${msg.message}`;
+            div.classList.add("message");
+            if (msg.sender_type === "seller") div.classList.add("my-message");
+            else div.classList.add("user-message");
+            messagesDiv.appendChild(div);
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        }
+
+        loadMessages();
+
+        // Realtime updates
+        supabase
+            .from("seller_chats")
+            .on("INSERT", payload => {
+                const msg = payload.new;
+                if (msg.seller_id === currentSeller.id || msg.recipient_id === currentSeller.id) {
+                    renderMessage(msg);
+                }
+            })
+            .subscribe();
+
+        // Send message
+        sendBtn.addEventListener("click", async () => {
+            const text = messageInput.value.trim();
+            if (!text) return;
+            await supabase.from("seller_chats").insert([{
+                sender_type: "seller",
+                sender_name: currentSeller.name,
+                seller_id: currentSeller.id,
+                recipient_id: null, // optional, for broadcasting to all users
+                message: text,
+                timestamp: Date.now()
+            }]);
+            messageInput.value = "";
+        });
+
+        messageInput.addEventListener("keypress", e => {
+            if (e.key === "Enter") sendBtn.click();
+        });
+
+        // Logout
+        document.getElementById("logoutBtn").addEventListener("click", () => {
+            localStorage.removeItem("currentSeller");
+            window.location.href = "seller-login.html";
+        });
+    </script>
+</body>
+
+</html>

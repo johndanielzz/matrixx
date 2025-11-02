@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MatrixMarket - Seller Login</title>
+    <style>
+        body {
+            margin: 0;
+            font-family: "Poppins", sans-serif;
+            background: linear-gradient(-45deg, #0f172a, #1e293b, #4f46e5, #06b6d4);
+            background-size: 400% 400%;
+            animation: gradientBG 10s ease infinite;
+            color: #fff;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        @keyframes gradientBG {
+            0% {
+                background-position: 0% 50%
+            }
+
+            50% {
+                background-position: 100% 50%
+            }
+
+            100% {
+                background-position: 0% 50%
+            }
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 30px;
+            background: rgba(0, 0, 0, 0.5);
+        }
+
+        header .logo {
+            font-size: 1.4rem;
+            font-weight: bold;
+            color: #06b6d4;
+        }
+
+        nav a {
+            margin: 0 12px;
+            text-decoration: none;
+            color: #fff;
+            font-weight: 500;
+        }
+
+        nav a.active,
+        nav a:hover {
+            color: #06b6d4;
+        }
+
+        .seller-container {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .seller-card {
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(18px);
+            border-radius: 20px;
+            padding: 40px;
+            width: 100%;
+            max-width: 420px;
+            text-align: center;
+            box-shadow: 0 0 30px rgba(6, 182, 212, 0.6);
+        }
+
+        .seller-card h1 {
+            margin-bottom: 20px;
+            font-size: 2rem;
+            text-shadow: 0 0 12px #06b6d4, 0 0 20px #4f46e5;
+        }
+
+        .input-group {
+            position: relative;
+            margin: 15px 0;
+        }
+
+        .input-group input {
+            width: 80%;
+            padding: 14px 40px;
+            border: none;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.15);
+            color: #fff;
+            font-size: 1rem;
+            outline: none;
+            transition: .3s;
+            box-shadow: 0 0 8px rgba(255, 255, 255, 0.15);
+        }
+
+        .input-group input:focus {
+            box-shadow: 0 0 15px #06b6d4, 0 0 25px #4f46e5;
+        }
+
+        .input-group i {
+            position: absolute;
+            top: 50%;
+            left: 12px;
+            transform: translateY(-50%);
+            color: #06b6d4;
+            font-size: 1.2rem;
+        }
+
+        .seller-card button {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 14px;
+            background: linear-gradient(90deg, #06b6d4, #4f46e5);
+            color: white;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 15px;
+            transition: all .3s ease-in-out;
+            box-shadow: 0 0 18px rgba(6, 182, 212, 0.7);
+        }
+
+        .seller-card button:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 25px rgba(6, 182, 212, 1);
+        }
+
+        .extra-links {
+            margin-top: 18px;
+            font-size: 0.9rem;
+        }
+
+        .extra-links a {
+            color: #06b6d4;
+            text-decoration: none;
+            margin: 0 10px;
+            transition: .3s;
+        }
+
+        .extra-links a:hover {
+            text-shadow: 0 0 12px #06b6d4;
+        }
+
+        .error-msg {
+            color: #f87171;
+            margin-top: 10px;
+            font-weight: 500;
+        }
+    </style>
+    <script src="https://kit.fontawesome.com/5c4b4f8d4f.js" crossorigin="anonymous"></script>
+    <script type="module">
+        import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm';
+
+        const SUPABASE_URL = 'https://tundnozhbovfbgqmwsnh.supabase.co';
+            const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InR1bmRub3poYm92ZmJncW13c25oIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjEyNDY0NjEsImV4cCI6MjA3NjgyMjQ2MX0.1g8hTEOzgg7HH-hY24APbLOiyX9Cc47j5cK-ccjGWIE';
+        const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+        const form = document.getElementById('sellerLoginForm');
+        const errorMsg = document.createElement('div');
+        errorMsg.className = 'error-msg';
+        form.appendChild(errorMsg);
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            errorMsg.textContent = '';
+
+            const code = document.getElementById('subscriptionCode').value.trim();
+            const password = document.getElementById('subscriptionPass').value.trim();
+
+            if (!code || !password) { errorMsg.textContent = "All fields are required."; return; }
+
+            try {
+                // Query Supabase table `sellers` by subscription_code
+                const { data: seller, error } = await supabase
+                    .from('sellers')
+                    .select('*')
+                    .eq('subscription_code', code)
+                    .single();
+
+                if (error || !seller) {
+                    errorMsg.textContent = "❌ Invalid subscription code!";
+                    return;
+                }
+
+                // Verify password (stored hashed)
+                const { data: verify, error: verifyError } = await supabase
+                    .rpc('verify_password', { input_password: password, hashed_password: seller.password_hash });
+
+                if (verifyError || !verify.valid) {
+                    errorMsg.textContent = "❌ Invalid password!";
+                    return;
+                }
+
+                if (seller.status !== 'Active') {
+                    errorMsg.textContent = "⚠️ Your subscription is inactive or pending approval.";
+                    return;
+                }
+
+                // Success
+                alert("✅ Login successful!");
+                localStorage.setItem('currentSellerCode', code);
+                window.location.href = 'seller-dashboard.html';
+
+            } catch (err) {
+                console.error(err);
+                errorMsg.textContent = "❌ Unexpected error occurred.";
+            }
+        });
+    </script>
+</head>
+
+<body>
+    <header>
+        <div class="logo">MatrixMarket</div>
+        <nav>
+            <a href="index.html">Home</a>
+            <a href="shop.html">Shop</a>
+            <a href="seller-login.html" class="active">Sellers</a>
+            <a href="cart.html">Cart</a>
+            <a href="login.html">Login</a>
+            <a href="register.html">Sign Up</a>
+        </nav>
+    </header>
+
+    <div class="seller-container">
+        <div class="seller-card">
+            <h1>🔑 Seller Portal</h1>
+            <form id="sellerLoginForm">
+                <div class="input-group">
+                    <i class="fas fa-key"></i>
+                    <input type="text" id="subscriptionCode" placeholder="Subscription Code" required>
+                </div>
+                <div class="input-group">
+                    <i class="fas fa-lock"></i>
+                    <input type="password" id="subscriptionPass" placeholder="Password" required>
+                </div>
+                <button type="submit">Login</button>
+            </form>
+            <div class="extra-links">
+                <a href="#">Need Help?</a> |
+                <a href="index.html">Back to Marketplace</a> |
+                <a href="seller-register.html"><strong>Register as Seller</strong></a>
+            </div>
+        </div>
+    </div>
+
+    <footer
+        style="text-align:center; padding:20px; background:rgba(255,255,255,0.08); border-top:1px solid rgba(255,255,255,0.1);">
+        <p>© 2025 MatrixMarket | Secure Seller Login</p>
+    </footer>
+</body>
+
+</html>

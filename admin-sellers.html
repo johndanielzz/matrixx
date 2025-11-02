@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MatrixMarket - Admin Seller Payments</title>
+    <style>
+        body {
+            font-family: "Poppins", sans-serif;
+            background: linear-gradient(135deg, #0f172a, #1e293b, #4f46e5, #06b6d4);
+            background-size: 400% 400%;
+            animation: bgMove 15s ease infinite;
+            color: white;
+            margin: 0;
+            padding: 0;
+        }
+
+        @keyframes bgMove {
+
+            0%,
+            100% {
+                background-position: 0% 50%
+            }
+
+            50% {
+                background-position: 100% 50%
+            }
+        }
+
+        header {
+            background: rgba(0, 0, 0, 0.4);
+            padding: 15px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            backdrop-filter: blur(10px);
+        }
+
+        header .logo {
+            font-size: 1.6rem;
+            color: #06b6d4;
+            font-weight: bold;
+            text-shadow: 0 0 10px #06b6d4;
+        }
+
+        nav a {
+            color: white;
+            text-decoration: none;
+            margin-left: 15px;
+            font-weight: 500;
+            transition: .3s;
+        }
+
+        nav a:hover {
+            color: #06b6d4;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 40px auto;
+            background: rgba(255, 255, 255, 0.08);
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 0 20px rgba(6, 182, 212, 0.5);
+            overflow-x: auto;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 20px;
+            text-shadow: 0 0 12px #06b6d4;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            margin-bottom: 15px;
+            gap: 10px;
+        }
+
+        .controls input[type="text"],
+        .controls select {
+            flex: 1;
+            min-width: 200px;
+            padding: 10px;
+            border: none;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+        }
+
+        .controls button {
+            background: #06b6d4;
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: .2s;
+        }
+
+        .controls button:hover {
+            background: #0891b2;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 900px;
+        }
+
+        th,
+        td {
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 10px;
+            text-align: center;
+            vertical-align: middle;
+            font-size: .95rem;
+        }
+
+        th {
+            background: rgba(6, 182, 212, 0.3);
+            position: sticky;
+            top: 0;
+            z-index: 1;
+            cursor: pointer;
+        }
+
+        tr:hover {
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .btn {
+            padding: 6px 12px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            color: white;
+            margin: 2px;
+            font-weight: 500;
+            transition: 0.2s ease-in-out;
+        }
+
+        .approve {
+            background: #06b6d4;
+        }
+
+        .approve:hover {
+            background: #0891b2;
+            transform: translateY(-1px);
+        }
+
+        .decline {
+            background: #ef4444;
+        }
+
+        .decline:hover {
+            background: #b91c1c;
+            transform: translateY(-1px);
+        }
+
+        .bulk {
+            background: #8b5cf6;
+        }
+
+        .bulk:hover {
+            background: #7c3aed;
+        }
+
+        .status-badge {
+            padding: 5px 10px;
+            border-radius: 8px;
+            font-weight: bold;
+            white-space: nowrap;
+            cursor: pointer;
+        }
+
+        .status-pending {
+            background: rgba(245, 158, 11, 0.2);
+            color: #f59e0b;
+        }
+
+        .status-approved {
+            background: rgba(34, 197, 94, 0.2);
+            color: #22c55e;
+        }
+
+        .status-declined {
+            background: rgba(239, 68, 68, 0.2);
+            color: #ef4444;
+        }
+
+        .status-proof-submitted {
+            background: rgba(59, 130, 246, 0.2);
+            color: #3b82f6;
+        }
+
+        .status-confirmed-by-seller {
+            background: rgba(139, 92, 246, 0.2);
+            color: #8b5cf6;
+        }
+
+        footer {
+            text-align: center;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.08);
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            margin-top: 40px;
+        }
+
+        .proof-link {
+            color: #06b6d4;
+            text-decoration: underline;
+            cursor: pointer;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 20;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background: rgba(0, 0, 0, 0.8);
+        }
+
+        .modal-content {
+            background: #0f172a;
+            margin: 10% auto;
+            padding: 20px;
+            border-radius: 12px;
+            max-width: 700px;
+            text-align: center;
+            color: white;
+        }
+
+        .close {
+            color: #fff;
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .close:hover {
+            color: #f87171;
+        }
+
+        .pagination {
+            display: flex;
+            justify-content: center;
+            margin-top: 20px;
+            gap: 5px;
+            flex-wrap: wrap;
+        }
+
+        .page-btn {
+            padding: 6px 12px;
+            background: #06b6d4;
+            border: none;
+            color: white;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        .page-btn.active {
+            background: #22c55e;
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <div class="logo">MatrixMarket Admin</div>
+        <nav>
+            <a href="dashboard-admin.html">Dashboard</a>
+            <a href="admin-sellers.html">Sellers</a>
+            <a href="admin-users.html">Users</a>
+            <a href="admin-edit-user-seller.html">Edit</a>
+            <a href="admin-payments.html" style="font-weight:bold;color:#06b6d4;">Seller Payments</a>
+        </nav>
+    </header>
+
+    <div class="container">
+        <h1>💸 Manage Seller Subscription Requests</h1>
+        <div class="controls">
+            <input type="text" id="searchBox" placeholder="Search by email, store, or plan..." onkeyup="handleSearch()">
+            <select id="statusFilter" onchange="handleSearch()">
+                <option value="">All Status</option>
+                <option value="Pending">Pending</option>
+                <option value="Approved">Approved</option>
+                <option value="Declined">Declined</option>
+                <option value="Proof Submitted">Proof Submitted</option>
+                <option value="Payment Confirmed by Seller">Payment Confirmed by Seller</option>
+            </select>
+            <div>
+                <button onclick="approveSelected()" class="bulk">Approve Selected</button>
+                <button onclick="declineSelected()" class="bulk">Decline Selected</button>
+                <button onclick="exportCSV()">Download CSV</button>
+            </div>
+        </div>
+
+        <table id="paymentRequestTable"></table>
+        <div class="pagination" id="pagination"></div>
+    </div>
+
+    <div id="proofModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal()">&times;</span>
+            <h3>Payment Proof</h3>
+            <img id="proofImage" src="" style="max-width:100%; border-radius:8px;">
+        </div>
+    </div>
+
+    <footer>© 2025 MatrixMarket | Admin Seller Payment Control</footer>
+
+    <script type="module">
+        import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm";
+
+        const SUPABASE_URL = "https://tundnozhbovfbgqmwsnh.supabase.co";
+        const SUPABASE_KEY = "YOUR_SUPABASE_KEY";
+        const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+        let sellerRequests = [];
+        let selectedRequests = new Set();
+        let currentPage = 1;
+        const pageSize = 10;
+        let sortOrder = { column: 'registration_date', asc: false };
+
+        const proofModal = document.getElementById("proofModal");
+        const proofImage = document.getElementById("proofImage");
+
+        function openModal(url) { proofImage.src = url; proofModal.style.display = "block"; }
+        function closeModal() { proofModal.style.display = "none"; proofImage.src = ""; }
+
+        async function fetchRequests() {
+            const { data, error } = await supabase.from('pending_seller_payments').select('*').order('registration_date', { ascending: false });
+            if (error) { console.error(error); return; }
+            sellerRequests = data;
+            renderTable();
+        }
+
+        function renderTable() {
+            const table = document.getElementById("paymentRequestTable");
+            const search = document.getElementById("searchBox").value.toLowerCase();
+            const statusFilter = document.getElementById("statusFilter").value;
+
+            let filtered = sellerRequests.filter(r =>
+                (r.email.toLowerCase().includes(search) || r.store_name.toLowerCase().includes(search) || r.plan.toLowerCase().includes(search)) &&
+                (statusFilter === "" || r.status === statusFilter)
+            );
+
+            filtered.sort((a, b) => {
+                const valA = a[sortOrder.column] || "";
+                const valB = b[sortOrder.column] || "";
+                if (valA < valB) return sortOrder.asc ? -1 : 1;
+                if (valA > valB) return sortOrder.asc ? 1 : -1;
+                return 0;
+            });
+
+            const totalPages = Math.ceil(filtered.length / pageSize);
+            if (currentPage > totalPages) currentPage = 1;
+            const start = (currentPage - 1) * pageSize;
+            const paged = filtered.slice(start, start + pageSize);
+
+            table.innerHTML = `<tr>
+    <th><input type="checkbox" id="selectAll" onclick="toggleSelectAll(this)"/></th>
+    <th>Email</th><th>Store</th><th>Plan</th><th>Amount</th><th>Status</th><th>Submitted On</th><th>Proof</th><th>Action</th>
+  </tr>`;
+
+            if (!paged.length) { table.innerHTML += `<tr><td colspan="9">No requests found.</td></tr>`; return; }
+
+            paged.forEach(r => {
+                const statusClass = {
+                    "Pending": "status-pending",
+                    "Approved": "status-approved",
+                    "Declined": "status-declined",
+                    "Proof Submitted": "status-proof-submitted",
+                    "Payment Confirmed by Seller": "status-confirmed-by-seller"
+                }[r.status] || "status-pending";
+
+                const proofLink = r.proof_url ? `<span class="proof-link" onclick="openModal('${r.proof_url}')">View</span>` : "N/A";
+                table.innerHTML += `<tr>
+      <td><input type="checkbox" class="rowCheckbox" data-id="${r.id}" onchange="toggleSelect('${r.id}',this)"/></td>
+      <td contenteditable onblur="updateField(${r.id},'email',this.innerText)">${r.email}</td>
+      <td contenteditable onblur="updateField(${r.id},'store_name',this.innerText)">${r.store_name}</td>
+      <td>${r.plan}</td>
+      <td>${parseFloat(r.amount).toFixed(2)} GMD</td>
+      <td><span class="status-badge ${statusClass}">${r.status}</span></td>
+      <td>${new Date(r.request_date).toLocaleString()}</td>
+      <td>${proofLink}</td>
+      <td>
+        <button class="btn approve" onclick="updateStatus(${r.id},'Approved')">Approve</button>
+        <button class="btn decline" onclick="updateStatus(${r.id},'Declined')">Decline</button>
+      </td>
+    </tr>`;
+            });
+
+            renderPagination(totalPages);
+        }
+
+        function toggleSelect(id, cb) { if (cb.checked) selectedRequests.add(id); else selectedRequests.delete(id); }
+        function toggleSelectAll(master) { document.querySelectorAll(".rowCheckbox").forEach(cb => { cb.checked = master.checked; toggleSelect(cb.dataset.id, cb); }); }
+
+        async function updateStatus(id, status) {
+            if (!confirm(`Are you sure to ${status}?`)) return;
+            const { error } = await supabase.from('pending_seller_payments').update({ status }).eq('id', id);
+            if (error) alert(error.message); else fetchRequests();
+        }
+
+        async function updateField(id, field, value) {
+            await supabase.from('pending_seller_payments').update({ [field]: value }).eq('id', id);
+        }
+
+        function approveSelected() { selectedRequests.forEach(id => updateStatus(id, 'Approved')); selectedRequests.clear(); }
+        function declineSelected() { selectedRequests.forEach(id => updateStatus(id, 'Declined')); selectedRequests.clear(); }
+
+        function handleSearch() { currentPage = 1; renderTable(); }
+
+        function renderPagination(totalPages) {
+            const container = document.getElementById("pagination");
+            container.innerHTML = "";
+            for (let i = 1; i <= totalPages; i++) {
+                const btn = document.createElement("button");
+                btn.innerText = i;
+                btn.className = "page-btn" + (i === currentPage ? " active" : "");
+                btn.onclick = () => { currentPage = i; renderTable(); };
+                container.appendChild(btn);
+            }
+        }
+
+        function exportCSV() {
+            let csv = "Email,Store,Plan,Amount,Status,Submitted On\n";
+            sellerRequests.forEach(r => {
+                csv += `${r.email},${r.store_name},${r.plan},${r.amount},${r.status},${r.request_date}\n`;
+            });
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a'); a.href = url; a.download = 'seller_payments.csv'; a.click(); URL.revokeObjectURL(url);
+        }
+
+        fetchRequests();
+    </script>
+</body>
+
+</html>

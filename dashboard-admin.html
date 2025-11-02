@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Analytics | Matrix Marketplace</title>
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        body {
+            font-family: "Poppins", sans-serif;
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #0f172a, #1e293b, #4f46e5, #06b6d4);
+            background-size: 400% 400%;
+            animation: bgMove 12s ease infinite;
+            color: #fff;
+            display: flex;
+            flex-direction: column;
+        }
+
+        @keyframes bgMove {
+            0% {
+                background-position: 0% 50%;
+            }
+
+            50% {
+                background-position: 100% 50%;
+            }
+
+            100% {
+                background-position: 0% 50%;
+            }
+        }
+
+        header {
+            background: rgba(0, 0, 0, 0.4);
+            padding: 15px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            backdrop-filter: blur(10px);
+            margin-bottom: 20px;
+            border-radius: 10px;
+        }
+
+        header .logo {
+            font-size: 1.6rem;
+            color: #06b6d4;
+            font-weight: bold;
+            text-shadow: 0 0 10px #06b6d4;
+        }
+
+        nav {
+            display: flex;
+            align-items: center;
+        }
+
+        nav a {
+            color: white;
+            text-decoration: none;
+            margin-left: 15px;
+            font-weight: 500;
+            transition: 0.3s;
+        }
+
+        nav a:hover {
+            color: #06b6d4;
+        }
+
+        .logout-btn {
+            background-color: #ef4444;
+            color: white;
+            padding: 8px 15px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            margin-left: 20px;
+            transition: background-color 0.3s ease;
+        }
+
+        .logout-btn:hover {
+            background-color: #dc2626;
+        }
+
+        h1 {
+            text-align: center;
+            color: #06b6d4;
+            margin-bottom: 25px;
+            text-shadow: 0 0 10px #06b6d4, 0 0 20px #4f46e5;
+        }
+
+        .stats-container {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+
+        .stat-box {
+            background: rgba(30, 41, 59, 0.9);
+            border-radius: 16px;
+            padding: 20px;
+            text-align: center;
+            min-width: 180px;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.6);
+        }
+
+        .stat-box h2 {
+            margin: 5px 0;
+            color: #06b6d4;
+        }
+
+        .chart-section {
+            background: rgba(30, 41, 59, 0.85);
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+            padding: 20px;
+            max-width: 1000px;
+            margin: 0 auto;
+            flex-grow: 1;
+        }
+
+        canvas {
+            max-height: 400px;
+        }
+
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            font-size: 1.5rem;
+            z-index: 1000;
+        }
+    </style>
+</head>
+
+<body>
+    <div id="loadingOverlay" class="loading-overlay">Checking admin access...</div>
+
+    <header>
+        <div class="logo">MatrixMarket Admin</div>
+        <nav>
+            <a href="dashboard-admin.html">Dashboard</a>
+            <a href="admin-sellers.html">Sellers</a>
+            <a href="admin-users.html">Users</a>
+            <a href="admin-payments.html">Payments</a>
+            <a href="admin-analytics.html" style="font-weight:bold;color:#06b6d4;">Analytics</a>
+            <button class="logout-btn" id="logoutBtn">Logout</button>
+        </nav>
+    </header>
+
+    <h1>📊 Matrix Admin Live Analytics</h1>
+
+    <div class="stats-container">
+        <div class="stat-box">
+            <h2 id="totalUsers">0</h2>
+            <p>Total Users</p>
+        </div>
+        <div class="stat-box">
+            <h2 id="totalSellers">0</h2>
+            <p>Total Sellers</p>
+        </div>
+        <div class="stat-box">
+            <h2 id="totalDeposits">0</h2>
+            <p>Total Deposits (GMD)</p>
+        </div>
+        <div class="stat-box">
+            <h2 id="totalWithdrawals">0</h2>
+            <p>Total Withdrawals (GMD)</p>
+        </div>
+    </div>
+
+    <div class="chart-section">
+        <canvas id="userGrowthChart"></canvas>
+    </div>
+
+    <script type="module">
+        import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm";
+
+        // === Supabase Config ===
+        const SUPABASE_URL = 'https://tundnozhbovfbgqmwsnh.supabase.co';
+            const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InR1bmRub3poYm92ZmJncW13c25oIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjEyNDY0NjEsImV4cCI6MjA3NjgyMjQ2MX0.1g8hTEOzgg7HH-hY24APbLOiyX9Cc47j5cK-ccjGWIE';
+        const supabase = createClient(supabaseUrl, supabaseKey);
+
+        // Elements
+        const totalUsersEl = document.getElementById('totalUsers');
+        const totalSellersEl = document.getElementById('totalSellers');
+        const totalDepositsEl = document.getElementById('totalDeposits');
+        const totalWithdrawalsEl = document.getElementById('totalWithdrawals');
+        const loadingOverlay = document.getElementById('loadingOverlay');
+
+        let userGrowthChart;
+
+        function initializeChart() {
+            const ctx = document.getElementById('userGrowthChart').getContext('2d');
+            userGrowthChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: [], datasets: [
+                        { label: 'New Users', backgroundColor: '#06b6d4', data: [] },
+                        { label: 'New Sellers', backgroundColor: '#4f46e5', data: [] }
+                    ]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    scales: {
+                        y: { beginAtZero: true, ticks: { color: '#fff' }, grid: { color: 'rgba(255,255,255,0.1)' } },
+                        x: { ticks: { color: '#fff' }, grid: { color: 'rgba(255,255,255,0.1)' } }
+                    },
+                    plugins: { legend: { labels: { color: '#fff' } } }
+                }
+            });
+        }
+
+        async function fetchDataAndRenderAnalytics() {
+            // === Users & Sellers ===
+            const { data: usersData } = await supabase.from('users').select('*');
+            const users = usersData || [];
+            const totalUsers = users.length;
+            const sellers = users.filter(u => u.accountType === 'seller');
+            const totalSellers = sellers.length;
+
+            totalUsersEl.innerText = totalUsers;
+            totalSellersEl.innerText = totalSellers;
+
+            // User Growth Chart
+            const userGrowth = {};
+            users.forEach(u => {
+                const dateKey = u.createdAt ? new Date(u.createdAt).toISOString().split('T')[0] : 'Unknown';
+                if (!userGrowth[dateKey]) userGrowth[dateKey] = { newUsers: 0, newSellers: 0 };
+                userGrowth[dateKey].newUsers++;
+                if (u.accountType === 'seller') userGrowth[dateKey].newSellers++;
+            });
+
+            const sortedDates = Object.keys(userGrowth).sort();
+            userGrowthChart.data.labels = sortedDates;
+            userGrowthChart.data.datasets[0].data = sortedDates.map(d => userGrowth[d].newUsers);
+            userGrowthChart.data.datasets[1].data = sortedDates.map(d => userGrowth[d].newSellers);
+            userGrowthChart.update();
+
+            // === Transactions ===
+            const { data: txData } = await supabase.from('transactions').select('*');
+            const txs = txData || [];
+            const deposits = txs.filter(t => t.type === 'deposit').reduce((sum, t) => sum + parseFloat(t.amount || 0), 0);
+            const withdrawals = txs.filter(t => t.type === 'withdrawal').reduce((sum, t) => sum + parseFloat(t.amount || 0), 0);
+
+            totalDepositsEl.innerText = deposits.toFixed(2);
+            totalWithdrawalsEl.innerText = withdrawals.toFixed(2);
+
+            loadingOverlay.style.display = 'none';
+        }
+
+        // === Admin Auth Check ===
+        async function checkAdminAuth() {
+            const { data: { user } } = await supabase.auth.getUser();
+            if (!user || user.email !== 'admin@matrixmarket.com') {
+                alert('You must be an admin to view this page.');
+                window.location.href = 'admin-login.html';
+                return;
+            }
+            initializeChart();
+            fetchDataAndRenderAnalytics();
+        }
+
+        // === Logout ===
+        document.getElementById('logoutBtn').addEventListener('click', async () => {
+            await supabase.auth.signOut();
+            window.location.href = 'admin-login.html';
+        });
+
+        document.addEventListener('DOMContentLoaded', checkAdminAuth);
+    </script>
+</body>
+
+</html>

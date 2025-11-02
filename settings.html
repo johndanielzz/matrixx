@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MatrixMarket - Settings</title>
+    <style>
+        body {
+            font-family: "Poppins", sans-serif;
+            margin: 0;
+            color: white;
+            background: linear-gradient(135deg, #0f172a, #1e293b, #4f46e5, #06b6d4);
+            background-size: 400% 400%;
+            animation: gradientBG 15s ease infinite;
+        }
+
+        @keyframes gradientBG {
+
+            0%,
+            100% {
+                background-position: 0% 50%;
+            }
+
+            50% {
+                background-position: 100% 50%;
+            }
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 30px;
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(5px);
+        }
+
+        header .logo {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #06b6d4;
+            text-shadow: 0 0 10px #06b6d4;
+        }
+
+        header nav a {
+            margin-left: 20px;
+            color: white;
+            text-decoration: none;
+            transition: 0.3s;
+        }
+
+        header nav a:hover {
+            color: #06b6d4;
+        }
+
+        .container {
+            max-width: 700px;
+            margin: 40px auto;
+            background: rgba(255, 255, 255, 0.08);
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 0 20px rgba(6, 182, 212, 0.5);
+        }
+
+        h1,
+        h2 {
+            text-align: center;
+            margin-bottom: 20px;
+            text-shadow: 0 0 10px #06b6d4;
+        }
+
+        input,
+        select,
+        button {
+            width: 100%;
+            margin: 10px 0;
+            padding: 12px;
+            border: none;
+            border-radius: 12px;
+            font-size: 1rem;
+        }
+
+        input,
+        select {
+            background: rgba(255, 255, 255, 0.15);
+            color: white;
+        }
+
+        button {
+            background: #06b6d4;
+            color: white;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        button:hover {
+            background: #4f46e5;
+        }
+
+        button.danger {
+            background: #ef4444;
+        }
+
+        .balance {
+            margin: 15px 0;
+            padding: 12px;
+            border-radius: 12px;
+            text-align: center;
+            background: rgba(6, 182, 212, 0.15);
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: #06b6d4;
+        }
+
+        .transactions {
+            margin-top: 25px;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 15px;
+            border-radius: 12px;
+        }
+
+        .transactions div {
+            background: rgba(0, 0, 0, 0.3);
+            margin: 8px 0;
+            padding: 10px;
+            border-radius: 8px;
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <div class="logo">MatrixMarket</div>
+        <nav>
+            <a href="index.html">Home</a>
+            <a href="shop.html">Shop</a>
+            <a href="settings.html">⚙ Settings</a>
+        </nav>
+    </header>
+
+    <div class="container">
+        <h1>⚙ Account Settings</h1>
+        <label>Full Name</label>
+        <input type="text" id="fullName" placeholder="Enter your full name">
+
+        <label>Email</label>
+        <input type="email" id="email" placeholder="Enter your email" disabled>
+
+        <label>Password</label>
+        <input type="password" id="password" placeholder="Leave blank to keep current">
+
+        <button id="saveBtn">💾 Save Changes</button>
+        <button id="deleteBtn" class="danger">🗑 Delete Account</button>
+
+        <h2>💳 Payment Settings</h2>
+        <div class="balance">Balance: <span id="balance">0.00</span> GMD</div>
+
+        <label>Payment Method</label>
+        <select id="method">
+            <option value="Wave (6785316)">Wave (6785316)</option>
+            <option value="Comcash (6785316)">Comcash (6785316)</option>
+        </select>
+
+        <label>Amount</label>
+        <input type="number" id="amount" placeholder="Enter amount">
+
+        <button id="topUpBtn">➕ Request Top-Up</button>
+        <button id="withdrawBtn">💸 Request Withdrawal</button>
+
+        <div class="transactions">
+            <h2>📜 Pending Requests</h2>
+            <div id="pendingList"></div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm";
+
+        // --- Initialize Supabase ---
+        const SUPABASE_URL = 'https://tundnozhbovfbgqmwsnh.supabase.co';
+            const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InR1bmRub3poYm92ZmJncW13c25oIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjEyNDY0NjEsImV4cCI6MjA3NjgyMjQ2MX0.1g8hTEOzgg7HH-hY24APbLOiyX9Cc47j5cK-ccjGWIE';
+        const supabase = createClient(supabaseUrl, supabaseKey);
+
+        const fullNameInput = document.getElementById("fullName");
+        const emailInput = document.getElementById("email");
+        const passwordInput = document.getElementById("password");
+        const balanceSpan = document.getElementById("balance");
+        const pendingList = document.getElementById("pendingList");
+        const methodSelect = document.getElementById("method");
+        const amountInput = document.getElementById("amount");
+
+        // --- Load User Profile ---
+        async function loadProfile() {
+            const { data: { user } } = await supabase.auth.getUser();
+            if (!user) return window.location.href = "login.html";
+
+            emailInput.value = user.email;
+
+            const { data, error } = await supabase
+                .from("users")
+                .select("*")
+                .eq("id", user.id)
+                .single();
+
+            if (error) return console.error(error);
+            fullNameInput.value = data.full_name || "";
+            balanceSpan.textContent = parseFloat(data.balance || 0).toFixed(2);
+
+            loadPendingRequests(user.id);
+
+            // Subscribe to realtime balance updates
+            supabase
+                .from(`users:id=eq.${user.id}`)
+                .on('UPDATE', payload => {
+                    balanceSpan.textContent = parseFloat(payload.new.balance).toFixed(2);
+                }).subscribe();
+        }
+
+        // --- Save Profile ---
+        async function saveAccount() {
+            const { data: { user } } = await supabase.auth.getUser();
+            if (!user) return alert("⚠️ You must be logged in.");
+
+            if (fullNameInput.value.trim()) {
+                await supabase.from("users").update({ full_name: fullNameInput.value }).eq("id", user.id);
+            }
+
+            if (passwordInput.value.trim()) {
+                const { error } = await supabase.auth.updateUser({ password: passwordInput.value });
+                if (error) return alert("Error updating password: " + error.message);
+            }
+
+            alert("✅ Account updated successfully!");
+            passwordInput.value = "";
+        }
+
+        // --- Delete Account ---
+        async function deleteAccount() {
+            const { data: { user } } = await supabase.auth.getUser();
+            if (!user) return alert("⚠️ You must be logged in.");
+            if (!confirm("⚠️ Are you sure you want to delete your account?")) return;
+
+            try {
+                await supabase.from("users").delete().eq("id", user.id);
+                await supabase.from("requests").delete().eq("user_id", user.id);
+                await supabase.auth.admin.deleteUser(user.id); // Only works with service role key
+                alert("🗑 Account deleted. Redirecting...");
+                window.location.href = "register.html";
+            } catch (error) {
+                alert("Error deleting account: " + error.message);
+            }
+        }
+
+        // --- Request Top-Up / Withdrawal ---
+        async function createRequest(type) {
+            const { data: { user } } = await supabase.auth.getUser();
+            if (!user) return alert("⚠️ You must be logged in.");
+
+            const amount = parseFloat(amountInput.value);
+            const method = type === "Top-Up" ? methodSelect.value : "Account Balance";
+            const balance = parseFloat(balanceSpan.textContent);
+
+            if (isNaN(amount) || amount <= 0) return alert("⚠️ Enter a valid amount.");
+            if (type === "Withdrawal" && amount > balance) return alert("⚠️ Insufficient balance.");
+
+            const { error } = await supabase.from("requests").insert([{
+                user_id: user.id,
+                type,
+                amount,
+                method,
+                status: "Pending",
+                created_at: new Date()
+            }]);
+            if (error) return alert("Error creating request: " + error.message);
+
+            alert(`📩 ${type} requested successfully!`);
+            amountInput.value = "";
+        }
+
+        // --- Load Pending Requests ---
+        async function loadPendingRequests(uid) {
+            const { data: requests, error } = await supabase.from("requests").select("*").eq("user_id", uid).order("created_at", { ascending: false });
+            if (error) return console.error(error);
+
+            pendingList.innerHTML = requests.length === 0 ? "<div>No pending requests.</div>" :
+                requests.map(r => `<div>📌 ${r.type} - ${r.amount.toFixed(2)} GMD via ${r.method} (${r.status}) - ${new Date(r.created_at).toLocaleString()}</div>`).join("");
+
+            // Subscribe to realtime request updates
+            supabase
+                .from(`requests:user_id=eq.${uid}`)
+                .on('*', payload => loadPendingRequests(uid))
+                .subscribe();
+        }
+
+        // --- Event Listeners ---
+        document.getElementById("saveBtn").onclick = saveAccount;
+        document.getElementById("deleteBtn").onclick = deleteAccount;
+        document.getElementById("topUpBtn").onclick = () => createRequest("Top-Up");
+        document.getElementById("withdrawBtn").onclick = () => createRequest("Withdrawal");
+
+        // --- Initialize ---
+        loadProfile();
+    </script>
+</body>
+
+</html>

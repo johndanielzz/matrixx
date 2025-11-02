@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MatrixMarket - Checkout</title>
+  <link rel="stylesheet" href="style.css">
+
+  <!-- Supabase JS -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+
+  <style>
+    body {
+      font-family: "Poppins", sans-serif;
+      background: #0f172a;
+      color: white;
+      margin: 0;
+      padding: 0;
+    }
+
+    header {
+      background: rgba(0, 0, 0, 0.85);
+      padding: 15px 25px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+    }
+
+    .logo {
+      font-size: 1.8rem;
+      font-weight: bold;
+      color: #06b6d4;
+      text-shadow: 0 0 10px #06b6d4;
+    }
+
+    nav a {
+      color: white;
+      margin: 0 10px;
+      text-decoration: none;
+      font-weight: 500;
+      transition: 0.3s;
+    }
+
+    nav a:hover {
+      color: #06b6d4;
+    }
+
+    h2 {
+      text-align: center;
+      margin: 25px 0;
+      color: #06b6d4;
+      text-shadow: 0 0 10px #06b6d4;
+    }
+
+    .container {
+      width: 95%;
+      max-width: 900px;
+      margin: auto;
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 12px;
+      padding: 25px;
+      box-shadow: 0 0 15px rgba(6, 182, 212, 0.3);
+    }
+
+    .section {
+      margin-bottom: 25px;
+    }
+
+    .cart-item {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .checkout-btn {
+      width: 100%;
+      padding: 14px;
+      background: #06b6d4;
+      border: none;
+      border-radius: 10px;
+      color: white;
+      font-size: 1rem;
+      font-weight: bold;
+      cursor: pointer;
+      transition: 0.3s;
+      margin-top: 15px;
+    }
+
+    .checkout-btn:hover {
+      background: #4f46e5;
+    }
+
+    .msg {
+      margin-top: 15px;
+      padding: 12px;
+      border-radius: 10px;
+      display: none;
+      font-weight: bold;
+      text-align: center;
+    }
+
+    .success {
+      background: rgba(34, 197, 94, 0.2);
+      color: #22c55e;
+    }
+
+    .error {
+      background: rgba(239, 68, 68, 0.2);
+      color: #ef4444;
+    }
+
+    @media(max-width:768px) {
+      .cart-item {
+        flex-direction: column;
+        gap: 6px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <header>
+    <div class="logo">MatrixMarket</div>
+    <nav>
+      <a href="index.html">Home</a>
+      <a href="shop.html">Shop</a>
+      <a href="cart.html">Cart</a>
+      <a href="chat.html">Chat</a>
+    </nav>
+  </header>
+
+  <h2>✅ Confirm Your Order</h2>
+
+  <div class="container">
+    <div class="section" id="orderSummary">
+      <h3>🛒 Order Review</h3>
+      <p>Loading order...</p>
+    </div>
+
+    <div class="section" id="deliveryInfo">
+      <h3>📦 Delivery Information</h3>
+      <p>Loading info...</p>
+    </div>
+
+    <div class="section" id="walletInfo">
+      <h3>💰 Your Balance</h3>
+      <p>Loading...</p>
+    </div>
+
+    <button class="checkout-btn" onclick="placeOrder()">🚀 Place Order</button>
+    <div class="msg success" id="successMsg">🎉 Order placed successfully!</div>
+    <div class="msg error" id="errorMsg"></div>
+  </div>
+
+  <script>
+    // === Supabase config ===
+    const SUPABASE_URL = 'https://tundnozhbovfbgqmwsnh.supabase.co';
+      const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InR1bmRub3poYm92ZmJncW13c25oIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjEyNDY0NjEsImV4cCI6MjA3NjgyMjQ2MX0.1g8hTEOzgg7HH-hY24APbLOiyX9Cc47j5cK-ccjGWIE';
+    const supabase = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    let checkoutDetails = null;
+    let total = 0;
+    const userEmail = sessionStorage.getItem("currentUserEmail");
+
+    async function loadCheckout() {
+      if (!userEmail) {
+        document.getElementById("orderSummary").innerHTML = "<p>Please login to checkout.</p>";
+        return;
+      }
+
+      const buyerInfo = JSON.parse(localStorage.getItem("buyerInfo")) || null;
+      const cartItems = JSON.parse(localStorage.getItem("checkoutCart")) || [];
+
+      if (!buyerInfo || cartItems.length === 0) {
+        document.getElementById("orderSummary").innerHTML = "<p>No order found. Please go back to cart.</p>";
+        return;
+      }
+
+      checkoutDetails = { buyer: buyerInfo, cart: cartItems };
+      total = cartItems.reduce((sum, i) => sum + parseFloat(i.price), 0);
+
+      // Display order items
+      const orderDiv = document.getElementById("orderSummary");
+      orderDiv.innerHTML = "<h3>🛒 Order Review</h3>";
+      cartItems.forEach(item => {
+        orderDiv.innerHTML += `<div class="cart-item"><span>${item.name}<br><small>Seller: ${item.seller}</small></span><strong>${item.price} GMD</strong></div>`;
+      });
+      orderDiv.innerHTML += `<hr><p><b>Total:</b> ${total.toFixed(2)} GMD</p>`;
+
+      // Display delivery info
+      const deliveryDiv = document.getElementById("deliveryInfo");
+      deliveryDiv.innerHTML = `<h3>📦 Delivery Information</h3>
+        <p><b>Name:</b> ${buyerInfo.name}</p>
+        <p><b>Address:</b> ${buyerInfo.address}</p>
+        <p><b>Phone:</b> ${buyerInfo.phone}</p>
+        <p><b>Email:</b> ${buyerInfo.email}</p>`;
+
+      // Fetch user balance from Supabase
+      const { data: userData, error } = await supabase
+        .from("users")
+        .select("balance")
+        .eq("email", userEmail)
+        .single();
+
+      const balance = error ? 0 : parseFloat(userData.balance || 0);
+      checkoutDetails.balance = balance;
+      document.getElementById("walletInfo").innerHTML = `<h3>💰 Your Balance</h3><p><b>Balance:</b> ${balance.toFixed(2)} GMD</p>`;
+    }
+
+    async function placeOrder() {
+      const errorMsg = document.getElementById("errorMsg");
+      const successMsg = document.getElementById("successMsg");
+      errorMsg.style.display = successMsg.style.display = "none";
+
+      if (!checkoutDetails) {
+        errorMsg.innerText = "⚠️ No checkout details found.";
+        errorMsg.style.display = "block";
+        return;
+      }
+
+      if (checkoutDetails.balance < total) {
+        errorMsg.innerText = "⚠️ Insufficient balance. Please top up.";
+        errorMsg.style.display = "block";
+        return;
+      }
+
+      try {
+        // Deduct balance
+        await supabase
+          .from("users")
+          .update({ balance: checkoutDetails.balance - total })
+          .eq("email", userEmail);
+
+        // Create order
+        await supabase.from("orders").insert([{
+          user_email: userEmail,
+          buyer: checkoutDetails.buyer,
+          items: checkoutDetails.cart,
+          total: total,
+          status: "pending",
+          created_at: new Date().toISOString()
+        }]);
+
+        // Optionally: Update seller balances in Supabase
+        for (const item of checkoutDetails.cart) {
+          const sellerKey = item.seller.replace(/\s/g, '_');
+          const { data: sellerData } = await supabase.from("sellers").select("*").eq("username", sellerKey).single();
+          const newBalance = (sellerData?.balance || 0) + parseFloat(item.price);
+
+          await supabase.from("sellers").update({ balance: newBalance }).eq("username", sellerKey);
+        }
+
+        successMsg.style.display = "block";
+        setTimeout(() => window.location.href = "my-orders.html", 2000);
+
+      } catch (err) {
+        errorMsg.innerText = "⚠️ Error placing order. Try again.";
+        errorMsg.style.display = "block";
+        console.error(err);
+      }
+    }
+
+    window.onload = loadCheckout;
+  </script>
+</body>
+
+</html>

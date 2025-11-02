@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Login - Matrix Marketplace</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <!-- Supabase -->
+    <script type="module">
+        import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm';
+        const SUPABASE_URL = 'https://tundnozhbovfbgqmwsnh.supabase.co';
+            const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InR1bmRub3poYm92ZmJncW13c25oIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjEyNDY0NjEsImV4cCI6MjA3NjgyMjQ2MX0.1g8hTEOzgg7HH-hY24APbLOiyX9Cc47j5cK-ccjGWIE'; // replace
+        window.supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+    </script>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            font-family: "Poppins", sans-serif;
+            background: linear-gradient(135deg, #0f172a, #1e293b, #4f46e5, #06b6d4);
+            background-size: 400% 400%;
+            animation: gradientBG 15s ease infinite;
+            color: #fff;
+        }
+
+        @keyframes gradientBG {
+            0% {
+                background-position: 0% 50%;
+            }
+
+            50% {
+                background-position: 100% 50%;
+            }
+
+            100% {
+                background-position: 0% 50%;
+            }
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .login-box {
+            background: rgba(30, 41, 59, 0.85);
+            padding: 40px;
+            border-radius: 20px;
+            width: 100%;
+            max-width: 380px;
+            text-align: center;
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.6);
+            animation: fadeIn 0.8s ease;
+        }
+
+        .login-box h1 {
+            margin-bottom: 25px;
+            font-size: 2rem;
+            font-weight: 800;
+            color: #06b6d4;
+            text-shadow: 0 0 12px #06b6d4, 0 0 24px #4f46e5;
+        }
+
+        .login-box input {
+            width: 100%;
+            padding: 14px;
+            margin: 12px 0;
+            border-radius: 12px;
+            border: none;
+            outline: none;
+            font-size: 1rem;
+            background: rgba(255, 255, 255, 0.12);
+            color: #fff;
+            box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.6);
+            transition: 0.3s;
+        }
+
+        .login-box input:focus {
+            background: rgba(255, 255, 255, 0.22);
+            box-shadow: 0 0 12px #06b6d4, 0 0 20px #4f46e5;
+        }
+
+        .login-box button {
+            width: 100%;
+            padding: 14px;
+            margin-top: 18px;
+            border: none;
+            border-radius: 12px;
+            font-weight: 700;
+            font-size: 1rem;
+            cursor: pointer;
+            color: #fff;
+            background: linear-gradient(135deg, #06b6d4, #4f46e5);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.6);
+            transition: all 0.3s ease;
+        }
+
+        .login-box button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 35px rgba(6, 182, 212, 0.6);
+            background: linear-gradient(135deg, #4f46e5, #06b6d4);
+        }
+
+        .login-box p {
+            margin-top: 20px;
+            font-size: 0.9rem;
+            color: #cbd5e1;
+        }
+
+        .login-box a {
+            color: #06b6d4;
+            text-decoration: none;
+            font-weight: 600;
+            transition: 0.3s;
+        }
+
+        .login-box a:hover {
+            text-shadow: 0 0 8px #06b6d4, 0 0 15px #4f46e5;
+        }
+
+        .message {
+            margin-top: 10px;
+            font-weight: 600;
+        }
+
+        .support {
+            margin-top: 25px;
+            text-align: center;
+            background: rgba(30, 41, 59, 0.85);
+            padding: 20px;
+            border-radius: 15px;
+            width: 100%;
+            max-width: 380px;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.5);
+            animation: fadeIn 1s ease;
+        }
+
+        .support h2 {
+            font-size: 1.3rem;
+            color: #fff;
+            margin-bottom: 15px;
+            text-shadow: 0 0 10px #06b6d4, 0 0 20px #4f46e5;
+        }
+
+        .support p {
+            font-size: 0.95rem;
+            color: #e2e8f0;
+            margin-bottom: 15px;
+        }
+
+        .support a {
+            display: inline-block;
+            margin: 6px;
+            padding: 10px 18px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #06b6d4, #4f46e5);
+            color: white;
+            font-weight: 600;
+            text-decoration: none;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+            transition: 0.3s;
+        }
+
+        .support a:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(6, 182, 212, 0.6);
+        }
+    </style>
+</head>
+
+<body>
+    <div class="login-box">
+        <h1>Login</h1>
+        <form id="loginForm">
+            <input type="email" id="email" placeholder="Email Address" required>
+            <input type="password" id="password" placeholder="Password" required>
+            <button type="submit">Login</button>
+            <div id="message" class="message"></div>
+        </form>
+        <p>Don’t have an account? <a href="register.html">Register here</a></p>
+    </div>
+
+    <div class="support">
+        <h2>Need Help?</h2>
+        <p>Our customer care is available 24/7. Reach us anytime:</p>
+        <a href="mailto:support@matrixmarketplace.com">📧 Email Support</a>
+        <a href="tel:+2206785316">📞 Call Us</a>
+        <a href="https://wa.me/qr/FDKDUI5V625OE1">💬 Live Chat</a>
+    </div>
+
+    <script type="module">
+        const supabase = window.supabase;
+        const form = document.getElementById("loginForm");
+        const message = document.getElementById("message");
+
+        form.addEventListener("submit", async (e) => {
+            e.preventDefault();
+            message.style.display = "block";
+            message.textContent = "Logging in...";
+            message.style.color = "#06b6d4";
+
+            const email = document.getElementById("email").value.trim().toLowerCase();
+            const password = document.getElementById("password").value;
+
+            try {
+                // Sign in with Supabase
+                const { data: { user }, error: signInError } = await supabase.auth.signInWithPassword({ email, password });
+                if (signInError) throw signInError;
+
+                // Fetch user data
+                const { data: users, error: userError } = await supabase
+                    .from('users')
+                    .select('*')
+                    .eq('id', user.id)
+                    .single();
+                if (userError || !users) throw new Error("User data not found.");
+
+                sessionStorage.setItem("currentUser", JSON.stringify(users));
+                message.textContent = "✅ Login successful! Redirecting...";
+                message.style.color = "#22c55e";
+
+                setTimeout(() => {
+                    if (email === "admin@matrixmarket.com") {
+                        window.location.href = "admin-dashboard.html";
+                    } else if (users.account_type === "seller") {
+                        window.location.href = "seller-dashboard.html";
+                    } else {
+                        window.location.href = "index.html";
+                    }
+                }, 1500);
+            } catch (err) {
+                console.error("Login error:", err);
+                message.textContent = "❌ " + (err.message || "Login failed");
+                message.style.color = "#ef4444";
+            }
+        });
+    </script>
+</body>
+
+</html>

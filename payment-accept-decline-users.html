@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MatrixMarket - Payment Status</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        body {
+            font-family: "Poppins", sans-serif;
+            background: linear-gradient(135deg, #0f172a, #1e293b, #4f46e5, #06b6d4);
+            background-size: 400% 400%;
+            animation: gradientBG 15s ease infinite;
+            color: white;
+            margin: 0;
+            text-align: center;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        @keyframes gradientBG {
+            0% {
+                background-position: 0% 50%;
+            }
+
+            50% {
+                background-position: 100% 50%;
+            }
+
+            100% {
+                background-position: 0% 50%;
+            }
+        }
+
+        .payment-status-box {
+            max-width: 500px;
+            padding: 30px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            box-shadow: 0 0 15px rgba(6, 182, 212, 0.5);
+            backdrop-filter: blur(8px);
+            animation: fadeIn 1.2s ease;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .payment-status-box h2 {
+            margin-bottom: 20px;
+            text-shadow: 0 0 10px #06b6d4;
+        }
+
+        .status-message {
+            font-size: 20px;
+            font-weight: bold;
+            margin: 15px 0;
+            transition: all 0.4s ease;
+        }
+
+        .success {
+            color: #22c55e;
+        }
+
+        .declined {
+            color: #ef4444;
+        }
+
+        .pending {
+            color: #f59e0b;
+        }
+
+        .details {
+            margin-top: 20px;
+            font-size: 15px;
+            color: #e2e8f0;
+            text-align: left;
+        }
+
+        .details p {
+            margin: 6px 0;
+        }
+
+        .btn {
+            margin-top: 25px;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 12px;
+            background: #06b6d4;
+            color: white;
+            cursor: pointer;
+            font-size: 16px;
+            transition: 0.3s;
+        }
+
+        .btn:hover {
+            background: #4f46e5;
+        }
+
+        #redirectNotice {
+            margin-top: 10px;
+            font-size: 14px;
+            color: #cbd5e1;
+            display: none;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="payment-status-box">
+        <h2>💳 Payment Status</h2>
+        <p id="statusMessage" class="status-message">Loading...</p>
+        <div class="details" id="paymentDetails"></div>
+        <p id="redirectNotice"></p>
+        <button class="btn" onclick="window.location.href='index.html'">⬅ Back to Dashboard</button>
+    </div>
+
+    <script type="module">
+        import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm';
+
+        const SUPABASE_URL = 'https://tundnozhbovfbgqmwsnh.supabase.co';
+            const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InR1bmRub3poYm92ZmJncW13c25oIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjEyNDY0NjEsImV4cCI6MjA3NjgyMjQ2MX0.1g8hTEOzgg7HH-hY24APbLOiyX9Cc47j5cK-ccjGWIE'; // replace with your anon key
+        const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+        const paymentId = localStorage.getItem('lastPaymentId');
+        const statusEl = document.getElementById("statusMessage");
+        const detailsEl = document.getElementById("paymentDetails");
+        const redirectNotice = document.getElementById("redirectNotice");
+        let countdownInterval;
+
+        async function loadPayment() {
+            if (!paymentId) {
+                statusEl.innerText = "⚠️ No payment information found.";
+                statusEl.className = "status-message pending";
+                return;
+            }
+
+            try {
+                const { data: payment, error } = await supabase
+                    .from('payments')
+                    .select('*')
+                    .eq('id', paymentId)
+                    .single();
+
+                if (error) throw error;
+
+                updateStatus(payment);
+            } catch (err) {
+                console.error("Error fetching payment:", err);
+                statusEl.innerText = "⚠️ Failed to load payment info.";
+                statusEl.className = "status-message pending";
+            }
+        }
+
+        function updateStatus(payment) {
+            clearInterval(countdownInterval);
+            redirectNotice.style.display = "none";
+
+            const status = (payment.status || "pending").toLowerCase();
+
+            if (status === "success") {
+                statusEl.innerText = "✅ Payment Accepted!";
+                statusEl.className = "status-message success";
+
+                let countdown = 5;
+                redirectNotice.innerText = `Redirecting to your code in ${countdown} seconds...`;
+                redirectNotice.style.display = "block";
+
+                countdownInterval = setInterval(() => {
+                    countdown--;
+                    redirectNotice.innerText = `Redirecting to your code in ${countdown} seconds...`;
+                    if (countdown <= 0) {
+                        clearInterval(countdownInterval);
+                        window.location.href = "code.html";
+                    }
+                }, 1000);
+            } else if (status === "declined") {
+                statusEl.innerText = "❌ Payment Declined.";
+                statusEl.className = "status-message declined";
+            } else {
+                statusEl.innerText = "⌛ Payment Pending...";
+                statusEl.className = "status-message pending";
+            }
+
+            detailsEl.innerHTML = `
+        <p><strong>👤 Name:</strong> ${payment.name || "N/A"}</p>
+        <p><strong>💰 Amount:</strong> ${payment.amount ? payment.amount + " GMD" : "0 GMD"}</p>
+        <p><strong>📦 Plan:</strong> ${payment.plan || payment.method || "N/A"}</p>
+        <p><strong>📅 Date:</strong> ${payment.date || new Date().toLocaleString()}</p>
+    `;
+        }
+
+        // Optionally, poll every few seconds to get live updates
+        setInterval(loadPayment, 5000);
+
+        loadPayment();
+    </script>
+</body>
+
+</html>

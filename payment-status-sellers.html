@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>MatrixMarket - Subscription Code</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="https://cdn.jsdelivr.net/npm/qrcode/build/qrcode.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        body {
+            background: linear-gradient(135deg, #0f172a, #1e293b, #4f46e5, #06b6d4);
+            background-size: 400% 400%;
+            animation: gradientBG 15s ease infinite;
+            font-family: "Poppins", sans-serif;
+            margin: 0;
+            color: #fff;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        @keyframes gradientBG {
+            0% {
+                background-position: 0% 50%;
+            }
+
+            50% {
+                background-position: 100% 50%;
+            }
+
+            100% {
+                background-position: 0% 50%;
+            }
+        }
+
+        .code-box {
+            width: 90%;
+            max-width: 600px;
+            padding: 30px;
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 15px;
+            text-align: center;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+            backdrop-filter: blur(12px);
+        }
+
+        h2 {
+            color: #06b6d4;
+            margin-bottom: 10px;
+            font-size: 1.8rem;
+        }
+
+        .code-display {
+            font-size: 1.6rem;
+            font-weight: bold;
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 10px;
+            background: #fff;
+            color: #222;
+            word-break: break-all;
+        }
+
+        .btn {
+            margin: 10px;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 8px;
+            background: #06b6d4;
+            color: white;
+            cursor: pointer;
+            font-size: 16px;
+            transition: 0.3s;
+        }
+
+        .btn:hover {
+            background: #4f46e5;
+            transform: scale(1.05);
+        }
+
+        .copied {
+            color: #22c55e;
+            font-size: 0.9rem;
+            display: none;
+            margin-top: 5px;
+        }
+
+        #error-msg {
+            color: #ef4444;
+            font-size: 1rem;
+            margin-top: 15px;
+        }
+
+        #expiry {
+            margin-top: 10px;
+            font-size: 0.9rem;
+            color: #fbbf24;
+        }
+
+        #qrCanvas {
+            margin: 15px auto;
+            display: block;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="code-box">
+        <h2>🔑 Your Subscription Code</h2>
+        <p id="userName"></p>
+        <div id="codeDisplay" class="code-display">Loading...</div>
+        <canvas id="qrCanvas"></canvas>
+        <p id="expiry"></p>
+
+        <button class="btn" onclick="copyCode()">📋 Copy Code</button>
+        <button class="btn" onclick="downloadPDF()">⬇ Download PDF</button>
+        <p id="copyMsg" class="copied">✅ Code copied!</p>
+        <br>
+        <button class="btn" onclick="window.location.href='seller-dashboard.html'">⬅ Go to Dashboard</button>
+        <p id="error-msg"></p>
+    </div>
+
+    <script type="module">
+        import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm';
+
+        const SUPABASE_URL = 'https://tundnozhbovfbgqmwsnh.supabase.co';
+            const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InR1bmRub3poYm92ZmJncW13c25oIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjEyNDY0NjEsImV4cCI6MjA3NjgyMjQ2MX0.1g8hTEOzgg7HH-hY24APbLOiyX9Cc47j5cK-ccjGWIE';
+        const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+        let sellerData = null;
+        let currentSellerId = null;
+
+        // Generate a unique subscription code
+        function generateCode() {
+            const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+            let code = "";
+            for (let i = 0; i < 12; i++) code += chars.charAt(Math.floor(Math.random() * chars.length));
+            const sum = [...code].reduce((acc, c) => acc + c.charCodeAt(0), 0);
+            code += "-" + (sum % 36).toString(36).toUpperCase().padStart(2, '0');
+            return code;
+        }
+
+        // Calculate expiry based on plan
+        function calculateExpiry(plan) {
+            const expiry = new Date();
+            if (plan.includes("Weekly")) expiry.setDate(expiry.getDate() + 7);
+            else if (plan.includes("Monthly")) expiry.setMonth(expiry.getMonth() + 1);
+            else if (plan.includes("Yearly")) expiry.setFullYear(expiry.getFullYear() + 1);
+            else expiry.setDate(expiry.getDate() + 1);
+            return expiry.toISOString();
+        }
+
+        // Copy code to clipboard
+        function copyCode() {
+            const code = document.getElementById("codeDisplay").innerText;
+            if (code && !code.includes("Loading") && !code.includes("Error")) {
+                navigator.clipboard.writeText(code).then(() => {
+                    const msg = document.getElementById("copyMsg");
+                    msg.style.display = "block";
+                    setTimeout(() => msg.style.display = "none", 2000);
+                });
+            }
+        }
+
+        // Download code as PDF
+        async function downloadPDF() {
+            const { jsPDF } = window.jspdf;
+            const pdf = new jsPDF();
+            const code = document.getElementById("codeDisplay").innerText;
+            const expiry = document.getElementById("expiry").innerText;
+            const userName = document.getElementById("userName").innerText;
+            const canvas = document.getElementById('qrCanvas');
+
+            if (!code || code.includes("Loading") || code.includes("Error")) {
+                alert("No valid code to download.");
+                return;
+            }
+
+            pdf.setFontSize(22);
+            pdf.setTextColor(33, 150, 243);
+            pdf.text("MatrixMarket Subscription Code", 20, 20);
+            pdf.setFontSize(16);
+            pdf.setTextColor(0, 0, 0);
+            pdf.text(userName, 20, 35);
+            pdf.text("Your Exclusive Code:", 20, 50);
+            pdf.setFontSize(24);
+            pdf.setTextColor(0, 182, 212);
+            pdf.text(code, 20, 65);
+            pdf.setFontSize(14);
+            pdf.setTextColor(70, 70, 70);
+            pdf.text(expiry, 20, 80);
+
+            if (canvas) {
+                const imgData = canvas.toDataURL('image/png');
+                pdf.addImage(imgData, 'PNG', 75, 90, 60, 60);
+            }
+            pdf.save(`MatrixMarket_Code_${code}.pdf`);
+        }
+
+        // Initialize page
+        async function initPage() {
+            const codeDisplay = document.getElementById("codeDisplay");
+            const userNameEl = document.getElementById("userName");
+            const expiryEl = document.getElementById("expiry");
+            const qrCanvas = document.getElementById("qrCanvas");
+            const errorMsg = document.getElementById("error-msg");
+
+            codeDisplay.innerText = "Loading...";
+            qrCanvas.style.display = "none";
+
+            try {
+                // Get current session
+                const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+                if (sessionError || !session) throw new Error("Please login as a seller first.");
+
+                currentSellerId = session.user.id;
+
+                // Fetch seller info
+                const { data, error } = await supabase
+                    .from('sellers')
+                    .select('*')
+                    .eq('id', currentSellerId)
+                    .single();
+
+                if (error || !data) throw new Error("Seller data not found.");
+                sellerData = data;
+
+                userNameEl.innerText = "👋 Welcome, " + (sellerData.name || sellerData.email);
+
+                // Check subscription status
+                if (sellerData.status !== "Active") {
+                    codeDisplay.innerText = "⚠️ You need an active subscription to view your code.";
+                    errorMsg.innerText = "";
+                    expiryEl.innerText = "";
+                    return;
+                }
+
+                let code = sellerData.subscription_code;
+                let expiry = sellerData.subscription_expiry ? new Date(sellerData.subscription_expiry) : null;
+                const now = new Date();
+
+                if (!code || !expiry || expiry < now) {
+                    // Generate new code
+                    code = generateCode();
+                    expiry = new Date(calculateExpiry(sellerData.plan));
+
+                    await supabase.from('sellers').update({
+                        subscription_code: code,
+                        subscription_expiry: expiry.toISOString()
+                    }).eq('id', currentSellerId);
+                }
+
+                codeDisplay.innerText = code;
+                expiryEl.innerText = "⏳ Expires on: " + expiry.toDateString();
+                qrCanvas.style.display = "block";
+                QRCode.toCanvas(qrCanvas, code, { width: 200, color: { dark: '#000000', light: '#ffffff' } });
+
+            } catch (err) {
+                console.error(err);
+                codeDisplay.innerText = `❌ Error: ${err.message}`;
+                document.getElementById("error-msg").innerText = err.message;
+            }
+        }
+
+        // Run init on load
+        initPage();
+
+        // Expose to HTML
+        window.copyCode = copyCode;
+        window.downloadPDF = downloadPDF;
+    </script>
+</body>
+
+</html>

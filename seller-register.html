@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MatrixMarket - Seller Registration & Payment Proof</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body {
+            margin: 0;
+            font-family: "Poppins", sans-serif;
+            background: linear-gradient(-45deg, #0f172a, #1e293b, #4f46e5, #06b6d4);
+            background-size: 400% 400%;
+            animation: gradientBG 15s ease infinite;
+            color: #fff;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        @keyframes gradientBG {
+            0% {
+                background-position: 0% 50%;
+            }
+
+            50% {
+                background-position: 100% 50%;
+            }
+
+            100% {
+                background-position: 0% 50%;
+            }
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 40px;
+            background: rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(8px);
+        }
+
+        header .logo {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #06b6d4;
+            text-shadow: 0 0 8px #4f46e5;
+        }
+
+        header nav a {
+            margin: 0 12px;
+            color: #fff;
+            text-decoration: none;
+            font-weight: 500;
+            transition: 0.3s;
+        }
+
+        header nav a:hover {
+            color: #06b6d4;
+        }
+
+        .register-container {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .register-card {
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(18px);
+            border-radius: 20px;
+            padding: 40px;
+            width: 100%;
+            max-width: 520px;
+            text-align: center;
+            box-shadow: 0 0 30px rgba(6, 182, 212, 0.5);
+            animation: fadeIn 1s ease-in-out;
+            position: relative;
+        }
+
+        .register-card h1 {
+            margin-bottom: 10px;
+            font-size: 2.2rem;
+            text-shadow: 0 0 12px #06b6d4, 0 0 20px #4f46e5;
+        }
+
+        .register-card p {
+            margin-bottom: 20px;
+            font-size: 1rem;
+            color: #cbd5e1;
+        }
+
+        .register-card input {
+            width: 100%;
+            padding: 14px;
+            margin: 12px 0;
+            border: none;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.12);
+            color: #fff;
+            font-size: 1rem;
+            outline: none;
+            box-shadow: 0 0 8px rgba(255, 255, 255, 0.2);
+            transition: all 0.3s ease-in-out;
+        }
+
+        .register-card input:focus {
+            box-shadow: 0 0 15px #06b6d4, 0 0 25px #4f46e5;
+        }
+
+        .register-card input[type="file"] {
+            padding: 6px;
+        }
+
+        .error-msg {
+            color: #f87171;
+            font-size: 0.9rem;
+            margin-top: -5px;
+            margin-bottom: 10px;
+            display: none;
+        }
+
+        .success-msg {
+            color: #4ade80;
+            font-size: 0.95rem;
+            margin-top: 5px;
+            margin-bottom: 10px;
+            display: none;
+        }
+
+        .plans {
+            margin: 25px 0;
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .plan {
+            flex: 1;
+            min-width: 140px;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 20px;
+            border-radius: 16px;
+            cursor: pointer;
+            transition: all 0.3s ease-in-out;
+            box-shadow: 0 0 12px rgba(255, 255, 255, 0.15);
+            text-align: center;
+        }
+
+        .plan:hover {
+            transform: scale(1.07);
+            box-shadow: 0 0 25px #06b6d4;
+        }
+
+        .plan strong {
+            display: block;
+            font-size: 1.2rem;
+            margin-bottom: 5px;
+        }
+
+        .plan span {
+            display: block;
+            font-size: 0.95rem;
+            color: #06b6d4;
+        }
+
+        .plan i {
+            font-size: 2rem;
+            margin-bottom: 10px;
+            color: #4f46e5;
+        }
+
+        footer {
+            text-align: center;
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.08);
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            font-size: 0.9rem;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        #loadingOverlay {
+            display: none;
+            visibility: hidden;
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            color: white;
+            justify-content: center;
+            align-items: center;
+            font-size: 1.5rem;
+            border-radius: 20px;
+            z-index: 10;
+        }
+
+        .preview-img {
+            margin-top: 10px;
+            max-width: 100%;
+            border-radius: 10px;
+        }
+
+        .toggle-pass {
+            position: relative;
+            display: inline-block;
+            width: 100%;
+        }
+
+        .toggle-pass i {
+            position: absolute;
+            right: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            cursor: pointer;
+            color: #06b6d4;
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <div class="logo">MatrixMarket</div>
+        <nav>
+            <a href="index.html">Home</a>
+            <a href="shop.html">Shop</a>
+            <a href="seller-login.html">Sellers</a>
+        </nav>
+    </header>
+
+    <div class="register-container">
+        <div class="register-card">
+            <div id="loadingOverlay">Processing...</div>
+            <h1>📝 Become a Seller</h1>
+            <p>Register your store and choose a subscription plan to start selling on MatrixMarket.</p>
+
+            <form id="sellerForm" onsubmit="return false">
+                <input type="text" id="name" placeholder="Full Name" required>
+                <input type="email" id="email" placeholder="Business Email" required>
+                <input type="text" id="store" placeholder="Store Name" required>
+                <input type="text" id="phone" placeholder="Phone Number" required>
+                <div class="toggle-pass">
+                    <input type="password" id="password" placeholder="Create Password" required>
+                    <i class="fas fa-eye" onclick="togglePassword()"></i>
+                </div>
+                <input type="text" id="promo" placeholder="Referral / Promo Code (Optional)">
+                <div class="error-msg" id="errorBox"></div>
+                <div class="success-msg" id="successBox"></div>
+            </form>
+
+            <h2>Select Your Plan</h2>
+            <div class="plans">
+                <div class="plan" onclick="goToPayment('Weekly - GMD1000/week')"><i
+                        class="fas fa-calendar-week"></i><strong>Weekly</strong><span>GMD 1000 / week</span></div>
+                <div class="plan" onclick="goToPayment('Monthly - GMD3000/month')"><i
+                        class="fas fa-calendar-alt"></i><strong>Monthly</strong><span>GMD 3000 / month</span></div>
+                <div class="plan" onclick="goToPayment('Yearly - GMD20500/year')"><i
+                        class="fas fa-calendar"></i><strong>Yearly</strong><span>GMD 20500 / year</span></div>
+            </div>
+
+            <h2>Upload Proof of Payment</h2>
+            <input type="file" id="paymentProof" accept="image/*,application/pdf" onchange="previewPaymentProof(this)">
+            <img id="previewImage" class="preview-img" style="display:none;">
+            <button
+                style="margin-top:15px; padding:12px 20px; border:none; border-radius:10px; background:#06b6d4; color:#fff; cursor:pointer; font-weight:bold;"
+                onclick="submitPaymentProof()">Submit Payment Proof</button>
+        </div>
+    </div>
+
+    <footer>
+        <p>© 2025 MatrixMarket | Seller Registration & Payment Proof</p>
+    </footer>
+
+    <script type="module">
+        import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm";
+        const SUPABASE_URL = 'https://tundnozhbovfbgqmwsnh.supabase.co';
+            const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InR1bmRub3poYm92ZmJncW13c25oIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjEyNDY0NjEsImV4cCI6MjA3NjgyMjQ2MX0.1g8hTEOzgg7HH-hY24APbLOiyX9Cc47j5cK-ccjGWIE';
+        const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+        const loadingOverlay = document.getElementById("loadingOverlay");
+        const errorBox = document.getElementById("errorBox");
+        const successBox = document.getElementById("successBox");
+        const previewImage = document.getElementById("previewImage");
+
+        let currentPaymentRequestId = null;
+        let currentSellerUid = null;
+
+        function togglePassword() {
+            const pass = document.getElementById("password");
+            const icon = document.querySelector(".toggle-pass i");
+            if (pass.type === "password") { pass.type = "text"; icon.classList.replace("fa-eye", "fa-eye-slash"); }
+            else { pass.type = "password"; icon.classList.replace("fa-eye-slash", "fa-eye"); }
+        }
+
+        function previewPaymentProof(input) {
+            if (input.files && input.files[0]) {
+                if (input.files[0].type.startsWith("image/")) {
+                    previewImage.src = URL.createObjectURL(input.files[0]);
+                    previewImage.style.display = "block";
+                } else { previewImage.style.display = "none"; }
+            }
+        }
+
+        async function goToPayment(plan) {
+            const name = document.getElementById("name").value.trim();
+            const email = document.getElementById("email").value.trim();
+            const store = document.getElementById("store").value.trim();
+            const phone = document.getElementById("phone").value.trim();
+            const password = document.getElementById("password").value.trim();
+            const promo = document.getElementById("promo").value.trim();
+
+            errorBox.style.display = "none"; successBox.style.display = "none";
+            if (!name || !email || !store || !phone || !password) { errorBox.innerText = "⚠️ Fill all required fields!"; errorBox.style.display = "block"; return; }
+            if (password.length < 6) { errorBox.innerText = "⚠️ Password must be 6+ chars"; errorBox.style.display = "block"; return; }
+
+            const amount = plan.includes("Weekly") ? 1000 : plan.includes("Monthly") ? 3000 : 20500;
+
+            try {
+                loadingOverlay.style.display = "flex"; loadingOverlay.style.visibility = "visible";
+                const { data: user, error: signupError } = await supabase.auth.signUp({ email, password });
+                if (signupError) throw signupError;
+                currentSellerUid = user.user.id;
+
+                const { error: insertError } = await supabase.from('sellers').insert([{
+                    uid: currentSellerUid, name, email, store_name: store, phone_number: phone,
+                    plan, promo_code: promo || null, status: "Pending Approval", registration_date: new Date().toISOString()
+                }]);
+                if (insertError) throw insertError;
+
+                const { data: paymentData, error: paymentError } = await supabase.from('pending_seller_payments').insert([{
+                    user_id: currentSellerUid, email, store_name: store, plan, amount, status: "Pending", request_date: new Date().toISOString()
+                }]).select();
+                if (paymentError) throw paymentError;
+                currentPaymentRequestId = paymentData[0].id;
+
+                successBox.innerText = "✅ Registration successful! Now upload your payment proof below.";
+                successBox.style.display = "block";
+
+                document.querySelectorAll(".plan").forEach(btn => btn.style.pointerEvents = "none");
+            } catch (e) { console.error(e); errorBox.innerText = e.message || "❌ Unexpected error"; errorBox.style.display = "block"; }
+            finally { loadingOverlay.style.display = "none"; loadingOverlay.style.visibility = "hidden"; }
+        }
+
+        async function submitPaymentProof() {
+            const fileInput = document.getElementById("paymentProof");
+            if (!fileInput.files.length) { alert("⚠️ Please select a file!"); return; }
+            if (!currentPaymentRequestId || !currentSellerUid) { alert("⚠️ Complete registration first!"); return; }
+
+            const file = fileInput.files[0];
+            const fileExt = file.name.split('.').pop();
+            const fileName = `payment_proofs/${currentPaymentRequestId}_${Date.now()}.${fileExt}`;
+
+            try {
+                loadingOverlay.style.display = "flex"; loadingOverlay.style.visibility = "visible";
+                const { data, error: uploadError } = await supabase.storage.from('payment-proofs').upload(fileName, file);
+                if (uploadError) throw uploadError;
+
+                const publicURL = supabase.storage.from('payment-proofs').getPublicUrl(fileName).data.publicUrl;
+
+                const { error: updateError } = await supabase.from('pending_seller_payments').update({
+                    proof_url: publicURL, status: "Pending Approval"
+                }).eq('id', currentPaymentRequestId);
+                if (updateError) throw updateError;
+
+                successBox.innerText = "✅ Payment proof uploaded! Admin will review your request.";
+                successBox.style.display = "block";
+                fileInput.value = ""; previewImage.style.display = "none";
+            } catch (e) { console.error(e); alert("❌ Upload failed: " + e.message); }
+            finally { loadingOverlay.style.display = "none"; loadingOverlay.style.visibility = "hidden"; }
+        }
+
+        window.goToPayment = goToPayment;
+        window.submitPaymentProof = submitPaymentProof;
+    </script>
+</body>
+
+</html>

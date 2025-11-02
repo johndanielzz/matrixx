@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MatrixMarket - Seller Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        body {
+            font-family: "Poppins", sans-serif;
+            margin: 0;
+            background: linear-gradient(-45deg, #0f172a, #1e293b, #4f46e5, #06b6d4);
+            color: white;
+            min-height: 100vh;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 30px;
+            background: rgba(0, 0, 0, 0.5);
+        }
+
+        header .logo {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #06b6d4;
+        }
+
+        nav a {
+            color: white;
+            text-decoration: none;
+            margin-left: 15px;
+            font-weight: 500;
+        }
+
+        nav a:hover {
+            color: #06b6d4;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 40px auto;
+            background: rgba(255, 255, 255, 0.08);
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 0 20px rgba(6, 182, 212, 0.5);
+            overflow-x: auto;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 20px;
+            text-shadow: 0 0 10px #06b6d4;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th,
+        td {
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 10px;
+            text-align: center;
+            font-size: 0.9rem;
+        }
+
+        th {
+            background: rgba(6, 182, 212, 0.3);
+        }
+
+        input,
+        select {
+            padding: 6px 10px;
+            border-radius: 6px;
+            border: none;
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+        }
+
+        button {
+            padding: 6px 12px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            margin: 2px;
+            font-weight: 500;
+        }
+
+        .approve {
+            background: #06b6d4;
+        }
+
+        .decline {
+            background: #ef4444;
+        }
+
+        .approve:hover {
+            background: #0891b2;
+        }
+
+        .decline:hover {
+            background: #b91c1c;
+        }
+
+        @media(max-width:768px) {
+
+            table,
+            th,
+            td {
+                font-size: 0.8rem;
+                padding: 6px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <div class="logo">MatrixMarket Seller</div>
+        <nav>
+            <a href="seller-dashboard.html">Dashboard</a>
+            <a href="#" id="logoutBtn">Logout</a>
+        </nav>
+    </header>
+
+    <div class="container">
+        <h1>📦 Your Orders</h1>
+        <input type="text" id="searchBox" placeholder="Search by buyer email or product..." onkeyup="filterOrders()">
+        <table id="ordersTable">
+            <tr>
+                <th>Order ID</th>
+                <th>Buyer Email</th>
+                <th>Product</th>
+                <th>Amount</th>
+                <th>Status</th>
+                <th>Delivery Date</th>
+                <th>Delivery Time</th>
+                <th>Notes</th>
+                <th>Action</th>
+            </tr>
+        </table>
+    </div>
+
+    <script type="module">
+        import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+
+        const SUPABASE_URL = 'https://tundnozhbovfbgqmwsnh.supabase.co';
+            const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InR1bmRub3poYm92ZmJncW13c25oIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjEyNDY0NjEsImV4cCI6MjA3NjgyMjQ2MX0.1g8hTEOzgg7HH-hY24APbLOiyX9Cc47j5cK-ccjGWIE';
+        const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        let currentSeller = localStorage.getItem("currentSeller");
+        if (!currentSeller) {
+            alert("You must log in first.");
+            window.location.href = "seller-login.html";
+        }
+
+        const ordersTable = document.getElementById("ordersTable");
+        let allOrders = [];
+
+        async function loadOrders() {
+            const { data, error } = await supabase
+                .from("orders")
+                .select("*")
+                .eq("sellerCode", currentSeller);
+
+            if (error) {
+                console.error("Error loading orders:", error);
+                alert("❌ Failed to load orders!");
+                return;
+            }
+
+            allOrders = data || [];
+            renderOrders();
+        }
+
+        function renderOrders() {
+            ordersTable.innerHTML = `
+                <tr>
+                    <th>Order ID</th>
+                    <th>Buyer Email</th>
+                    <th>Product</th>
+                    <th>Amount</th>
+                    <th>Status</th>
+                    <th>Delivery Date</th>
+                    <th>Delivery Time</th>
+                    <th>Notes</th>
+                    <th>Action</th>
+                </tr>
+            `;
+
+            allOrders.forEach(order => {
+                const row = ordersTable.insertRow();
+                row.innerHTML = `
+                    <td>${order.id}</td>
+                    <td>${order.buyerEmail}</td>
+                    <td>${order.productName}</td>
+                    <td>${parseFloat(order.amount || 0).toFixed(2)} GMD</td>
+                    <td>
+                        <select id="status-${order.id}">
+                            <option ${order.status === 'Pending' ? 'selected' : ''}>Pending</option>
+                            <option ${order.status === 'Approved' ? 'selected' : ''}>Approved</option>
+                            <option ${order.status === 'Delivered' ? 'selected' : ''}>Delivered</option>
+                            <option ${order.status === 'Cancelled' ? 'selected' : ''}>Cancelled</option>
+                        </select>
+                    </td>
+                    <td><input type="date" id="date-${order.id}" value="${order.deliveryDate || ''}"></td>
+                    <td><input type="time" id="time-${order.id}" value="${order.deliveryTime || ''}"></td>
+                    <td><input type="text" id="notes-${order.id}" value="${order.notes || ''}" placeholder="Add notes..."></td>
+                    <td><button class="approve" onclick="updateOrder('${order.id}')">Update</button></td>
+                `;
+            });
+        }
+
+        window.updateOrder = async function (orderId) {
+            const status = document.getElementById(`status-${orderId}`).value;
+            const deliveryDate = document.getElementById(`date-${orderId}`).value;
+            const deliveryTime = document.getElementById(`time-${orderId}`).value;
+            const notes = document.getElementById(`notes-${orderId}`).value;
+
+            if (!confirm(`Update order ${orderId}?`)) return;
+
+            const { error } = await supabase
+                .from("orders")
+                .update({ status, deliveryDate, deliveryTime, notes })
+                .eq("id", orderId);
+
+            if (error) {
+                console.error(error);
+                alert("❌ Failed to update order!");
+            } else {
+                alert("✅ Order updated successfully!");
+                loadOrders();
+            }
+        };
+
+        window.filterOrders = function () {
+            const search = document.getElementById("searchBox").value.toLowerCase();
+            const rows = ordersTable.querySelectorAll("tr:not(:first-child)");
+            rows.forEach(row => {
+                const match = Array.from(row.cells).some(td => td.textContent.toLowerCase().includes(search));
+                row.style.display = match ? "" : "none";
+            });
+        };
+
+        document.getElementById("logoutBtn").addEventListener("click", () => {
+            localStorage.removeItem("currentSeller");
+            alert("Logged out.");
+            window.location.href = "seller-login.html";
+        });
+
+        loadOrders();
+    </script>
+</body>
+
+</html>

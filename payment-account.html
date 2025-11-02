@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MatrixMarket - Payment Confirmation</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        body {
+            margin: 0;
+            font-family: "Poppins", sans-serif;
+            background: linear-gradient(-45deg, #1e293b, #0f172a, #4f46e5, #06b6d4);
+            background-size: 400% 400%;
+            animation: gradientBG 15s ease infinite;
+            color: #fff;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        @keyframes gradientBG {
+            0% {
+                background-position: 0% 50%;
+            }
+
+            50% {
+                background-position: 100% 50%;
+            }
+
+            100% {
+                background-position: 0% 50%;
+            }
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 30px;
+            background: rgba(0, 0, 0, 0.4);
+            backdrop-filter: blur(10px);
+        }
+
+        header .logo {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #06b6d4;
+        }
+
+        header nav a {
+            margin-left: 15px;
+            text-decoration: none;
+            color: #fff;
+            font-weight: 500;
+            transition: 0.3s;
+        }
+
+        header nav a:hover {
+            color: #06b6d4;
+        }
+
+        .account-container {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .account-card {
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(18px);
+            border-radius: 20px;
+            padding: 40px;
+            width: 100%;
+            max-width: 650px;
+            text-align: center;
+            box-shadow: 0 0 30px rgba(6, 182, 212, 0.5);
+            animation: fadeIn 1s ease-in-out;
+        }
+
+        .account-card h1 {
+            margin-bottom: 20px;
+            font-size: 2rem;
+            text-shadow: 0 0 12px #06b6d4, 0 0 20px #4f46e5;
+        }
+
+        .bank-box {
+            margin: 12px 0;
+            padding: 16px;
+            background: rgba(255, 255, 255, 0.12);
+            border-radius: 12px;
+            font-size: 1.1rem;
+            box-shadow: 0 0 12px rgba(6, 182, 212, 0.4);
+            text-align: left;
+            transition: transform 0.3s;
+        }
+
+        .bank-box:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 20px #06b6d4;
+        }
+
+        .info-box {
+            margin: 25px 0;
+            padding: 18px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 14px;
+            text-align: left;
+        }
+
+        .info-box p {
+            margin: 6px 0;
+            font-size: 1rem;
+            color: #e2e8f0;
+        }
+
+        .btn {
+            margin: 15px 5px 0;
+            padding: 14px 22px;
+            border: none;
+            border-radius: 12px;
+            background: linear-gradient(45deg, #06b6d4, #4f46e5);
+            color: white;
+            font-size: 1rem;
+            cursor: pointer;
+            box-shadow: 0 0 12px rgba(6, 182, 212, 0.5);
+            transition: all 0.3s ease-in-out;
+        }
+
+        .btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 25px #06b6d4;
+        }
+
+        .msg {
+            margin-top: 15px;
+            padding: 12px;
+            border-radius: 10px;
+            display: none;
+            animation: fadeIn 0.5s ease-in-out;
+        }
+
+        .success {
+            background: rgba(34, 197, 94, 0.2);
+            color: #22c55e;
+        }
+
+        .error {
+            background: rgba(239, 68, 68, 0.2);
+            color: #ef4444;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @media (max-width: 600px) {
+            .account-card {
+                padding: 25px;
+            }
+
+            .account-card h1 {
+                font-size: 1.5rem;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <div class="logo">MatrixMarket</div>
+        <nav>
+            <a href="index.html">Home</a>
+            <a href="shop.html">Shop</a>
+            <a href="seller-login.html">Sellers</a>
+        </nav>
+    </header>
+
+    <div class="account-container">
+        <div class="account-card">
+            <h1>💳 Confirm Payment</h1>
+            <p>Transfer the amount to one of the accounts below:</p>
+            <div class="bank-box"><strong>Wave</strong><br>Account Number: <code>6785316</code></div>
+            <div class="bank-box"><strong>Comcash</strong><br>Account Number: <code>6785316</code></div>
+
+            <div class="info-box">
+                <p><strong>Plan:</strong> <span id="plan"></span></p>
+                <p><strong>Amount:</strong> <span id="amount"></span> GMD</p>
+                <p><strong>Name:</strong> <span id="name"></span></p>
+                <p><strong>Email:</strong> <span id="email"></span></p>
+                <p><strong>Store:</strong> <span id="store"></span></p>
+            </div>
+
+            <button class="btn" id="confirmBtn">Confirm Payment Made</button>
+            <a href="https://wa.me/qr/FDKDUI5V625OE1"><button class="btn">Submit Proof via WhatsApp</button></a>
+
+            <div class="msg success" id="successMsg">✅ Payment confirmed. Redirecting...</div>
+            <div class="msg error" id="errorMsg"></div>
+        </div>
+    </div>
+
+    <footer
+        style="text-align:center; padding:20px; background:rgba(255,255,255,0.08); border-top:1px solid rgba(255,255,255,0.1);">
+        <p>© 2025 MatrixMarket | Payment Confirmation</p>
+    </footer>
+
+    <script type="module">
+        import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm';
+
+        const SUPABASE_URL = 'https://tundnozhbovfbgqmwsnh.supabase.co';
+            const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InR1bmRub3poYm92ZmJncW13c25oIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjEyNDY0NjEsImV4cCI6MjA3NjgyMjQ2MX0.1g8hTEOzgg7HH-hY24APbLOiyX9Cc47j5cK-ccjGWIE';
+        const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+        function getQueryParam(param) {
+            return new URLSearchParams(window.location.search).get(param);
+        }
+
+        // Retrieve URL params
+        const sellerId = getQueryParam("userId");
+        const paymentRequestKey = getQueryParam("paymentRequestId");
+
+        document.getElementById("plan").innerText = getQueryParam("plan") || "N/A";
+        document.getElementById("amount").innerText = getQueryParam("amount") || "0.00";
+        document.getElementById("name").innerText = getQueryParam("name") || "N/A";
+        document.getElementById("email").innerText = getQueryParam("email") || "N/A";
+        document.getElementById("store").innerText = getQueryParam("store") || "N/A";
+
+        async function checkAuth() {
+            const { data: { session } } = await supabase.auth.getSession();
+            if (!session) {
+                showError("⚠️ You must be logged in as a seller to confirm payment.");
+                setTimeout(() => window.location.href = "seller-login.html", 3000);
+                return false;
+            } else if (session.user.id !== sellerId) {
+                showError("⚠️ You are not authorized for this payment.");
+                await supabase.auth.signOut();
+                return false;
+            }
+            return true;
+        }
+
+        function showError(msg) {
+            const errorMsg = document.getElementById("errorMsg");
+            errorMsg.innerText = msg;
+            errorMsg.style.display = "block";
+        }
+        function showSuccess(msg) {
+            const successMsg = document.getElementById("successMsg");
+            successMsg.innerText = msg;
+            successMsg.style.display = "block";
+        }
+
+        document.getElementById("confirmBtn").addEventListener("click", async () => {
+            const authorized = await checkAuth();
+            if (!authorized) return;
+
+            const btn = document.getElementById("confirmBtn");
+            btn.disabled = true;
+            btn.innerText = "Confirming...";
+
+            try {
+                // Update pending payment
+                await supabase.from('pending_seller_payments')
+                    .update({ status: 'Payment Confirmed by Seller', submitted_at: new Date().toISOString() })
+                    .eq('id', paymentRequestKey);
+
+                // Update seller record
+                await supabase.from('sellers')
+                    .update({ status: 'Payment Confirmed by Seller', last_payment_submission: new Date().toISOString() })
+                    .eq('id', sellerId);
+
+                showSuccess("✅ Payment confirmed. Redirecting...");
+                setTimeout(() => {
+                    window.location.href = `payment-status-sellers.html?userId=${encodeURIComponent(sellerId)}&paymentRequestId=${encodeURIComponent(paymentRequestKey)}`;
+                }, 2500);
+            } catch (error) {
+                showError(`❌ Failed to confirm payment. ${error.message}`);
+            } finally {
+                btn.disabled = false;
+                btn.innerText = "Confirm Payment Made";
+            }
+        });
+    </script>
+</body>
+
+</html>
